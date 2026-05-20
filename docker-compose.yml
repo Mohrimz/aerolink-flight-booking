@@ -1,30 +1,94 @@
 version: '3.8'
+
 services:
+  # Microservices
   flight-service:
     build: ./flight-service
     ports:
       - "5000:5000"
+    environment:
+      - PORT=5000
+      - NODE_ENV=production
+    env_file:
+      - flight-service/.env
+
   booking-service:
     build: ./booking-service
     ports:
       - "5001:5001"
+    environment:
+      - PORT=5001
+      - NODE_ENV=production
+      - FLIGHT_SERVICE_URL=http://flight-service:5000
+    env_file:
+      - booking-service/.env
+    depends_on:
+      - flight-service
+
   payment-service:
     build: ./payment-service
     ports:
       - "5002:5002"
+    environment:
+      - PORT=5002
+      - NODE_ENV=production
+      - BOOKING_SERVICE_URL=http://booking-service:5001
+    env_file:
+      - payment-service/.env
+    depends_on:
+      - booking-service
+
   auth-service:
     build: ./auth-service
     ports:
       - "5003:5003"
+    environment:
+      - PORT=5003
+      - NODE_ENV=production
+      - JWT_SECRET=your-secret-key
+    env_file:
+      - auth-service/.env
+
   notification-service:
     build: ./notification-service
     ports:
       - "5004:5004"
+    environment:
+      - PORT=5004
+      - NODE_ENV=production
+      - RABBITMQ_URL=amqp://rabbitmq:5672
+    env_file:
+      - notification-service/.env
+
+  # API Gateway
   api-gateway:
     build: ./api-gateway
     ports:
       - "8080:80"
+    depends_on:
+      - flight-service
+      - booking-service
+      - payment-service
+      - auth-service
+      - notification-service
+
+  # Frontend
   frontend:
     build: ./frontend
     ports:
       - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_API_BASE_URL=http://localhost:8080/api
+    depends_on:
+      - api-gateway
+
+  # Optional: RabbitMQ for event streaming
+  # rabbitmq:
+  #   image: rabbitmq:3.12-management-alpine
+  #   ports:
+  #     - "5672:5672"
+  #     - "15672:15672"
+  #   environment:
+  #     RABBITMQ_DEFAULT_USER: guest
+  #     RABBITMQ_DEFAULT_PASS: guest
+

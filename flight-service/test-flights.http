@@ -1,0 +1,37 @@
+### 1. Health Check
+GET http://localhost:3001/health
+
+### 2. Service Info
+GET http://localhost:3001/
+
+### 3. Get All Flights
+GET http://localhost:3001/flights
+
+### 4. Get Flights from Colombo
+GET http://localhost:3001/flights?origin=CMB
+
+### 5. Get Flights to New York
+GET http://localhost:3001/flights?destination=JFK
+
+### 6. Get Specific Flight
+GET http://localhost:3001/flights/FL001
+
+### 7. Get Non-existent Flight (should return 404)
+GET http://localhost:3001/flights/FL999
+
+### 8. Get Seat Availability
+GET http://localhost:3001/flights/FL001/seats
+
+### 9. Book a Seat - this one
+POST http://localhost:3001/flights/FL001/book-seat
+Content-Type: application/json
+
+### 10. Check Seats After Booking
+GET http://localhost:3001/flights/FL001/seats
+
+### 11. Release a Seat - this one
+POST http://localhost:3001/flights/FL001/release-seat
+Content-Type: application/json
+
+### 12. Check Seats After Release
+GET http://localhost:3001/flights/FL001/seats

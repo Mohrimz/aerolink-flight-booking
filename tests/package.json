@@ -1,0 +1,12 @@
+{
+  "name": "aerolink-integration-tests",
+  "version": "1.0.0",
+  "description": "Integration tests for Aerolink microservices",
+  "main": "booking-flow.test.js",
+  "scripts": {
+    "test:booking-flow": "node booking-flow.test.js"
+  },
+  "dependencies": {
+    "axios": "^1.4.0"
+  }
+}
