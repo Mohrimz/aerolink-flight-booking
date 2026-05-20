@@ -1,0 +1,30 @@
+version: '3.8'
+services:
+  flight-service:
+    build: ./flight-service
+    ports:
+      - "5000:5000"
+  booking-service:
+    build: ./booking-service
+    ports:
+      - "5001:5001"
+  payment-service:
+    build: ./payment-service
+    ports:
+      - "5002:5002"
+  auth-service:
+    build: ./auth-service
+    ports:
+      - "5003:5003"
+  notification-service:
+    build: ./notification-service
+    ports:
+      - "5004:5004"
+  api-gateway:
+    build: ./api-gateway
+    ports:
+      - "8080:80"
+  frontend:
+    build: ./frontend
+    ports:
+      - "3000:3000"
