@@ -8,6 +8,7 @@ const swaggerJsdoc = require('swagger-jsdoc');
 require('dotenv').config();
 
 const bookingRoutes = require('./routes/bookings');
+const baggageRoutes = require('./routes/baggage');
 
 const app = express();
 const PORT = process.env.PORT || 3002;
@@ -71,6 +72,7 @@ app.get('/circuit-stats', (req, res) => {
 
 // Routes
 app.use('/bookings', bookingRoutes);
+app.use('/', baggageRoutes);  // Mounts /bookings/:id/baggage and /baggage/:tagId
 
 // Error handler
 app.use((err, req, res, next) => {

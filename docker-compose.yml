@@ -1,94 +1,231 @@
-version: '3.8'
+# docker-compose.yml
+# AeroLink — Complete System Orchestration
+# Single command to start the entire distributed system
 
+# ============================================================
+# NETWORKS
+# ============================================================
+networks:
+  aerolink-network:
+    name: aerolink-network
+    driver: bridge
+    labels:
+      - "com.docker.compose.network=aerolink-network"
+
+# ============================================================
+# VOLUMES (persistent storage)
+# ============================================================
+volumes:
+  aerolink-pg-data:
+    name: aerolink-pg-data
+    external: true  # Use existing volume (preserves your data!)
+
+# ============================================================
+# SERVICES
+# ============================================================
 services:
-  # Microservices
+
+  # ===== PostgreSQL Database =====
+  postgres:
+    image: postgres:15-alpine
+    container_name: aerolink-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: aerolink
+      POSTGRES_PASSWORD: aerolink_dev_password
+      POSTGRES_DB: aerolink_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - aerolink-pg-data:/var/lib/postgresql/data
+    networks:
+      - aerolink-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aerolink -d aerolink_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ===== RabbitMQ Message Broker =====
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: aerolink-rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: aerolink
+      RABBITMQ_DEFAULT_PASS: rabbit_dev_password
+    ports:
+      - "5672:5672"      # AMQP
+      - "15672:15672"    # Management UI
+    networks:
+      - aerolink-network
+    healthcheck:
+      test: ["CMD", "rabbitmqctl", "status"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  # ===== Flight Service =====
   flight-service:
-    build: ./flight-service
-    ports:
-      - "5000:5000"
+    image: aerolink-flight-service:1.0
+    container_name: flight-service
+    restart: unless-stopped
     environment:
-      - PORT=5000
-      - NODE_ENV=production
-    env_file:
-      - flight-service/.env
+      PORT: 3001
+      DB_HOST: aerolink-postgres
+      DB_PORT: 5432
+      DB_NAME: aerolink_db
+      DB_USER: aerolink
+      DB_PASSWORD: aerolink_dev_password
+    ports:
+      - "3001:3001"
+    networks:
+      - aerolink-network
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:3001/health', (r) => process.exit(r.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
 
+  # ===== Booking Service =====
   booking-service:
-    build: ./booking-service
-    ports:
-      - "5001:5001"
+    image: aerolink-booking-service:1.0
+    container_name: booking-service
+    restart: unless-stopped
     environment:
-      - PORT=5001
-      - NODE_ENV=production
-      - FLIGHT_SERVICE_URL=http://flight-service:5000
-    env_file:
-      - booking-service/.env
+      PORT: 3002
+      DB_HOST: aerolink-postgres
+      DB_PORT: 5432
+      DB_NAME: aerolink_db
+      DB_USER: aerolink
+      DB_PASSWORD: aerolink_dev_password
+      FLIGHT_SERVICE_URL: http://flight-service:3001
+      PAYMENT_SERVICE_URL: http://payment-service:3003
+      RABBITMQ_URL: amqp://aerolink:rabbit_dev_password@aerolink-rabbitmq:5672
+    ports:
+      - "3002:3002"
+    networks:
+      - aerolink-network
     depends_on:
-      - flight-service
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      flight-service:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:3002/health', (r) => process.exit(r.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
 
+  # ===== Payment Service =====
   payment-service:
-    build: ./payment-service
-    ports:
-      - "5002:5002"
+    image: aerolink-payment-service:1.0
+    container_name: payment-service
+    restart: unless-stopped
     environment:
-      - PORT=5002
-      - NODE_ENV=production
-      - BOOKING_SERVICE_URL=http://booking-service:5001
-    env_file:
-      - payment-service/.env
+      PORT: 3003
+      DB_HOST: aerolink-postgres
+      DB_PORT: 5432
+      DB_NAME: aerolink_db
+      DB_USER: aerolink
+      DB_PASSWORD: aerolink_dev_password
+      PAYMENT_ENCRYPTION_KEY: dev-only-payment-key-change-me
+      AUTH_SERVICE_URL: http://auth-service:3004
+    ports:
+      - "3003:3003"
+    networks:
+      - aerolink-network
     depends_on:
-      - booking-service
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:3003/health', (r) => process.exit(r.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
 
+  # ===== Auth Service =====
   auth-service:
-    build: ./auth-service
-    ports:
-      - "5003:5003"
+    image: aerolink-auth-service:1.0
+    container_name: auth-service
+    restart: unless-stopped
     environment:
-      - PORT=5003
-      - NODE_ENV=production
-      - JWT_SECRET=your-secret-key
-    env_file:
-      - auth-service/.env
+      PORT: 3004
+      DB_HOST: aerolink-postgres
+      DB_PORT: 5432
+      DB_NAME: aerolink_db
+      DB_USER: aerolink
+      DB_PASSWORD: aerolink_dev_password
+      JWT_SECRET: dev-only-jwt-secret-change-me
+      JWT_EXPIRY: 15m
+      REFRESH_TOKEN_EXPIRY: 7d
+      BCRYPT_ROUNDS: 10
+    ports:
+      - "3004:3004"
+    networks:
+      - aerolink-network
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:3004/health', (r) => process.exit(r.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
 
+  # ===== Notification Service =====
   notification-service:
-    build: ./notification-service
-    ports:
-      - "5004:5004"
+    image: aerolink-notification-service:1.0
+    container_name: notification-service
+    restart: unless-stopped
     environment:
-      - PORT=5004
-      - NODE_ENV=production
-      - RABBITMQ_URL=amqp://rabbitmq:5672
-    env_file:
-      - notification-service/.env
+      PORT: 3005
+      DB_HOST: aerolink-postgres
+      DB_PORT: 5432
+      DB_NAME: aerolink_db
+      DB_USER: aerolink
+      DB_PASSWORD: aerolink_dev_password
+      RABBITMQ_URL: amqp://aerolink:rabbit_dev_password@aerolink-rabbitmq:5672
+    ports:
+      - "3005:3005"
+    networks:
+      - aerolink-network
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:3005/health', (r) => process.exit(r.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
 
-  # API Gateway
+  # ===== API Gateway (Nginx) =====
   api-gateway:
-    build: ./api-gateway
+    build:
+      context: ./api-gateway
+      dockerfile: Dockerfile
+    image: aerolink-api-gateway:1.0
+    container_name: api-gateway
+    restart: unless-stopped
     ports:
       - "8080:80"
+    networks:
+      - aerolink-network
     depends_on:
       - flight-service
       - booking-service
       - payment-service
       - auth-service
       - notification-service
-
-  # Frontend
-  frontend:
-    build: ./frontend
-    ports:
-      - "3000:3000"
-    environment:
-      - NEXT_PUBLIC_API_BASE_URL=http://localhost:8080/api
-    depends_on:
-      - api-gateway
-
-  # Optional: RabbitMQ for event streaming
-  # rabbitmq:
-  #   image: rabbitmq:3.12-management-alpine
-  #   ports:
-  #     - "5672:5672"
-  #     - "15672:15672"
-  #   environment:
-  #     RABBITMQ_DEFAULT_USER: guest
-  #     RABBITMQ_DEFAULT_PASS: guest
-
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3

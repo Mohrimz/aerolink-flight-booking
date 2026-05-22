@@ -6,6 +6,7 @@ const router = express.Router();
 const flightClient = require('../flightClient');
 const pool = require('../db');
 const { validateBooking } = require('../validators');
+const { publishEvent } = require('../eventPublisher');
 const FLIGHT_SERVICE_URL = process.env.FLIGHT_SERVICE_URL || 'http://localhost:3001';
 
 /**
@@ -105,6 +106,21 @@ console.log(`✅ Seat reserved. Remaining: ${reserveResult.remainingSeats}`);
     
     const booking = result.rows[0];
     console.log(`🎉 Booking ${bookingId} CONFIRMED for ${passengerName} on ${flight.flight_number}`);
+
+    // Publish event for Notification Service
+await publishEvent('booking.created', {
+  bookingId,
+  passengerName,
+  passengerEmail,
+  passengerPhone,
+  flightId,
+  flightNumber: flight.flight_number,
+  origin: flight.origin,
+  destination: flight.destination,
+  departureTime: flight.departure_time,
+  seatNumber,
+  totalAmount: flight.price
+});
     
     res.status(201).json({
       message: 'Booking confirmed',
@@ -241,7 +257,16 @@ router.delete('/:id', async (req, res) => {
       console.error(`⚠️  Failed to release seat:`, err.message);
     }
     
-    console.log(`❌ Booking ${booking.id} cancelled`);
+     console.log(`❌ Booking ${booking.id} cancelled`);
+
+    // Publish event for Notification Service
+    await publishEvent('booking.cancelled', {
+      bookingId: booking.id,
+      passengerName: booking.passenger_name,
+      passengerEmail: booking.passenger_email,
+      flightId: booking.flight_id
+    });
+
     res.json({ message: 'Booking cancelled successfully', bookingId: booking.id, seatReleased: true });
   } catch (err) {
     res.status(500).json({ error: 'Cancellation failed', message: err.message });
