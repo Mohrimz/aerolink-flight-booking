@@ -23,19 +23,21 @@ const swaggerOptions = {
     info: {
       title: 'AeroLink Auth Service API',
       version: '1.0.0',
-      description: 'Authentication, authorization, and user management with JWT + RBAC',
-    },
-    servers: [{ url: `http://localhost:${PORT}` }],
-    components: {
-      securitySchemes: {
-        bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' }
-      }
+      description: 'Authentication and authorization microservice with JWT + RBAC',
     }
   },
   apis: ['./src/routes/*.js']
 };
 const swaggerDocs = swaggerJsdoc(swaggerOptions);
-app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocs));
+
+// Dynamic Swagger — auto-detects host from request
+app.use('/api-docs', swaggerUi.serve, (req, res, next) => {
+  const dynamicSpec = {
+    ...swaggerDocs,
+    servers: [{ url: `${req.protocol}://${req.get('host')}` }]
+  };
+  swaggerUi.setup(dynamicSpec)(req, res, next);
+});
 
 // Health
 app.get('/health', (req, res) => {
@@ -71,12 +73,10 @@ app.use((err, req, res, next) => {
 
 app.use((req, res) => res.status(404).json({ error: 'Route not found' }));
 
-app.listen(PORT, () => {
-  console.log('🔐 ===========================================');
-  console.log(`🔐 Auth Service running on port ${PORT}`);
-  console.log(`📚 API Docs: http://localhost:${PORT}/api-docs`);
-  console.log(`❤️  Health:   http://localhost:${PORT}/health`);
-  console.log('🔐 ===========================================');
-});
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log('✈️  Flight Service running on port ' + PORT);
+  });
+}
 
 module.exports = app;

@@ -10,7 +10,7 @@
  * by requireAuth + requireRole('ADMIN') in the auth service.
  *
  * Requirements: Node 18+ (uses the built-in global fetch). No dependencies.
- * Run:          node rbac-test.js
+ * Run:          AEROLINK_ADMIN_PASSWORD=<admin-password> node rbac-test.js
  * The backend (ALB / Fargate) must be running.
  * ----------------------------------------------------------------------------
  */
@@ -20,12 +20,20 @@ const BASE_URL = process.env.AEROLINK_API ||
   'http://<ALB_DNS_NAME>';
 
 // Admin account (server-side ADMIN role).
-const ADMIN = { email: 'admin@aerolink.com', password: 'change-me' };
+// The password is read from an env var so it is NOT committed to the repo:
+//   AEROLINK_ADMIN_PASSWORD=yourpassword node rbac-test.js
+const ADMIN = {
+  email: process.env.AEROLINK_ADMIN_EMAIL || 'admin@aerolink.com',
+  password: process.env.AEROLINK_ADMIN_PASSWORD || '',
+};
 
 // Customer account. Leave email '' to AUTO-REGISTER a fresh throwaway
 // CUSTOMER each run (registration always assigns the CUSTOMER role), or set
-// your own known customer creds here.
-const CUSTOMER = { email: '', password: 'CustomerPass123' };
+// AEROLINK_CUSTOMER_EMAIL / AEROLINK_CUSTOMER_PASSWORD to use your own.
+const CUSTOMER = {
+  email: process.env.AEROLINK_CUSTOMER_EMAIL || '',
+  password: process.env.AEROLINK_CUSTOMER_PASSWORD || 'CustomerPass123',
+};
 
 // The admin-only endpoint used as the RBAC proof.
 const ADMIN_ENDPOINT = { method: 'GET', path: '/api/users' };
@@ -82,6 +90,11 @@ async function main() {
   console.log(`\n${BOLD}AeroLink RBAC enforcement test${RESET}`);
   console.log(`${DIM}Target: ${BASE_URL}${RESET}`);
   console.log(`${DIM}Admin endpoint under test: ${ADMIN_ENDPOINT.method} ${ADMIN_ENDPOINT.path}${RESET}\n`);
+
+  if (!ADMIN.password) {
+    console.error(`${RED}Missing admin password.${RESET} Run:  ${BOLD}AEROLINK_ADMIN_PASSWORD=<password> node rbac-test.js${RESET}`);
+    process.exit(2);
+  }
 
   let admin, customer;
   try {

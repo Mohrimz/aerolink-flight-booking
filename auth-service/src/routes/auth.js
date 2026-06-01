@@ -50,8 +50,8 @@ router.post('/register', validateRegister, async (req, res) => {
     const userId = `USR${String(parseInt(countResult.rows[0].count) + 1).padStart(5, '0')}`;
     
     const result = await pool.query(
-      `INSERT INTO users (id, email, password_hash, first_name, last_name, phone, role)
-       VALUES ($1, $2, $3, $4, $5, $6, 'CUSTOMER')
+      `INSERT INTO users (id, email, password_hash, first_name, last_name, phone, role, status)
+       VALUES ($1, $2, $3, $4, $5, $6, 'CUSTOMER', 'ACTIVE')
        RETURNING id, email, first_name, last_name, role, created_at`,
       [userId, email.toLowerCase(), passwordHash, firstName, lastName, phone || null]
     );

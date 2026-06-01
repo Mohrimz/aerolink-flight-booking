@@ -1,0 +1,36 @@
+{
+  "family": "booking-service",
+  "networkMode": "awsvpc",
+  "requiresCompatibilities": ["FARGATE"],
+  "cpu": "256",
+  "memory": "512",
+  "executionRoleArn": "arn:aws:iam::<AWS_ACCOUNT_ID>:role/ecsTaskExecutionRole",
+  "containerDefinitions": [
+    {
+      "name": "booking-service",
+      "image": "<AWS_ACCOUNT_ID>.dkr.ecr.eu-north-1.amazonaws.com/aerolink-booking-service:latest",
+      "essential": true,
+      "portMappings": [{ "containerPort": 3002, "protocol": "tcp" }],
+      "environment": [
+        { "name": "PORT", "value": "3002" },
+        { "name": "DB_SSL", "value": "true" },
+        { "name": "DB_HOST", "value": "<RDS_ENDPOINT>" },
+        { "name": "DB_PORT", "value": "5432" },
+        { "name": "DB_NAME", "value": "aerolink_db" },
+        { "name": "DB_USER", "value": "aerolink" },
+        { "name": "DB_PASSWORD", "value": "<DB_PASSWORD>" },
+        { "name": "FLIGHT_SERVICE_URL", "value": "http://flight-service.aerolink.local:3001" },
+        { "name": "PAYMENT_SERVICE_URL", "value": "http://payment-service.aerolink.local:3003" },
+        { "name": "RABBITMQ_URL", "value": "amqp://aerolink:<RABBITMQ_PASSWORD>@<RABBITMQ_HOST>:5672" }
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/aerolink",
+          "awslogs-region": "eu-north-1",
+          "awslogs-stream-prefix": "booking"
+        }
+      }
+    }
+  ]
+}

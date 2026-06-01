@@ -20,13 +20,20 @@ const swaggerOptions = {
       title: 'AeroLink Payment Service API',
       version: '1.0.0',
       description: 'PCI-DSS compliant payment processing microservice',
-    },
-    servers: [{ url: `http://localhost:${PORT}` }]
+    }
   },
   apis: ['./src/routes/*.js']
 };
 const swaggerDocs = swaggerJsdoc(swaggerOptions);
-app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocs));
+
+// Dynamic Swagger — auto-detects server URL from request
+app.use('/api-docs', swaggerUi.serve, (req, res, next) => {
+  const dynamicSpec = {
+    ...swaggerDocs,
+    servers: [{ url: `${req.protocol}://${req.get('host')}` }]
+  };
+  swaggerUi.setup(dynamicSpec)(req, res, next);
+});
 
 app.get('/health', (req, res) => {
   res.json({
@@ -58,12 +65,10 @@ app.use((err, req, res, next) => {
 
 app.use((req, res) => res.status(404).json({ error: 'Route not found' }));
 
-app.listen(PORT, () => {
-  console.log('💳 ===========================================');
-  console.log(`💳 Payment Service running on port ${PORT}`);
-  console.log(`📚 API Docs: http://localhost:${PORT}/api-docs`);
-  console.log(`❤️  Health:   http://localhost:${PORT}/health`);
-  console.log('💳 ===========================================');
-});
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log('💳 Payment Service running on port ' + PORT);
+  });
+}
 
 module.exports = app;

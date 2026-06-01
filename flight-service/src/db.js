@@ -15,6 +15,7 @@ const pool = new Pool({
   max: 20,                    // Max number of connections
   idleTimeoutMillis: 30000,   // Close idle connections after 30s
   connectionTimeoutMillis: 5000, // Fail fast if can't connect
+  ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : false,
 });
 
 // Log connection errors

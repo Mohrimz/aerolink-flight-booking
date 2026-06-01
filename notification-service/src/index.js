@@ -20,14 +20,20 @@ const swaggerOptions = {
     info: {
       title: 'AeroLink Notification Service API',
       version: '1.0.0',
-      description: 'Event-driven notification service. Listens to RabbitMQ events and sends emails/SMS.',
-    },
-    servers: [{ url: `http://localhost:${PORT}` }]
+      description: 'Event-driven notification service. Listens to RabbitMQ events.',
+    }
   },
   apis: ['./src/routes/*.js']
 };
 const swaggerDocs = swaggerJsdoc(swaggerOptions);
-app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocs));
+
+app.use('/api-docs', swaggerUi.serve, (req, res, next) => {
+  const dynamicSpec = {
+    ...swaggerDocs,
+    servers: [{ url: `${req.protocol}://${req.get('host')}` }]
+  };
+  swaggerUi.setup(dynamicSpec)(req, res, next);
+});
 
 app.get('/health', (req, res) => {
   res.json({
@@ -62,14 +68,15 @@ app.use((err, req, res, next) => {
 app.use((req, res) => res.status(404).json({ error: 'Route not found' }));
 
 // Start HTTP server
-app.listen(PORT, () => {
-  console.log('📧 ===========================================');
-  console.log(`📧 Notification Service running on port ${PORT}`);
-  console.log(`📚 API Docs: http://localhost:${PORT}/api-docs`);
-  console.log(`❤️  Health:   http://localhost:${PORT}/health`);
-  console.log('📧 ===========================================');
-});
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log('📧 Notification Service running on port ' + PORT);
+  });
 
+  startConsumers().catch(err => {
+    console.error('💀 Failed to start event consumers:', err.message);
+  });
+}
 // Start RabbitMQ consumers (with retry on failure)
 startConsumers().catch(err => {
   console.error('💀 Failed to start event consumers:', err.message);

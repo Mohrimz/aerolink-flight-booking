@@ -17,7 +17,9 @@ const PORT = process.env.PORT || 3002;
 app.use(cors());
 app.use(express.json());
 
-// Swagger
+// ===== SWAGGER SETUP =====
+// Dynamic server URL — auto-detects from request so it works
+// both locally (localhost:3002) and on AWS (203.0.113.100:3002)
 const swaggerOptions = {
   definition: {
     openapi: '3.0.0',
@@ -25,15 +27,20 @@ const swaggerOptions = {
       title: 'AeroLink Booking Service API',
       version: '1.0.0',
       description: 'Microservice for managing flight bookings with Saga pattern orchestration',
-    },
-    servers: [
-      { url: `http://localhost:${PORT}`, description: 'Development server' }
-    ]
+    }
   },
   apis: ['./src/routes/*.js']
 };
 const swaggerDocs = swaggerJsdoc(swaggerOptions);
-app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocs));
+
+// Dynamic Swagger setup — auto-detects host from incoming request
+app.use('/api-docs', swaggerUi.serve, (req, res, next) => {
+  const dynamicSpec = {
+    ...swaggerDocs,
+    servers: [{ url: `${req.protocol}://${req.get('host')}` }]
+  };
+  swaggerUi.setup(dynamicSpec)(req, res, next);
+});
 
 // Health check
 app.get('/health', (req, res) => {
@@ -86,13 +93,11 @@ app.use((req, res) => {
 });
 
 // Start
-app.listen(PORT, () => {
-  console.log('📋 ===========================================');
-  console.log(`📋 Booking Service running on port ${PORT}`);
-  console.log(`📚 API Docs: http://localhost:${PORT}/api-docs`);
-  console.log(`❤️  Health:   http://localhost:${PORT}/health`);
-  console.log(`✈️  Flight Service: ${process.env.FLIGHT_SERVICE_URL || 'not configured'}`);
-  console.log('📋 ===========================================');
-});
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log('📋 Booking Service running on port ' + PORT);
+    console.log(`✈️  Flight Service: ${process.env.FLIGHT_SERVICE_URL || 'not configured'}`);
+  });
+}
 
 module.exports = app;

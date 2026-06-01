@@ -4,6 +4,7 @@
   "description": "Integration tests for Aerolink microservices",
   "main": "booking-flow.test.js",
   "scripts": {
+    "test": "node booking-flow.test.js",
     "test:booking-flow": "node booking-flow.test.js"
   },
   "dependencies": {

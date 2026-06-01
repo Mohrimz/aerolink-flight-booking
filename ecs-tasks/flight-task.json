@@ -1,0 +1,33 @@
+{
+  "family": "flight-service",
+  "networkMode": "awsvpc",
+  "requiresCompatibilities": ["FARGATE"],
+  "cpu": "256",
+  "memory": "512",
+  "executionRoleArn": "arn:aws:iam::<AWS_ACCOUNT_ID>:role/ecsTaskExecutionRole",
+  "containerDefinitions": [
+    {
+      "name": "flight-service",
+      "image": "<AWS_ACCOUNT_ID>.dkr.ecr.eu-north-1.amazonaws.com/aerolink-flight-service:latest",
+      "essential": true,
+      "portMappings": [{ "containerPort": 3001, "protocol": "tcp" }],
+      "environment": [
+        { "name": "PORT", "value": "3001" },
+        { "name": "DB_SSL", "value": "true" },
+        { "name": "DB_HOST", "value": "<RDS_ENDPOINT>" },
+        { "name": "DB_PORT", "value": "5432" },
+        { "name": "DB_NAME", "value": "aerolink_db" },
+        { "name": "DB_USER", "value": "aerolink" },
+        { "name": "DB_PASSWORD", "value": "<DB_PASSWORD>" }
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/aerolink",
+          "awslogs-region": "eu-north-1",
+          "awslogs-stream-prefix": "flight"
+        }
+      }
+    }
+  ]
+}
