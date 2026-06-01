@@ -6,7 +6,7 @@ import {
   setStoredAuth,
 } from './auth';
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8080';
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:8080';
 
 const apiClient = axios.create({
   baseURL: API_BASE_URL
@@ -99,7 +99,13 @@ export const getAllFlights = async () => {
 export const getFlightById = async (id) => {
   try {
     const response = await apiClient.get(`/api/flights/${id}`);
-    return response.data.flight || response.data;
+    const data = response.data;
+    // Some deployed builds return the full flight list from /flights/:id;
+    // pick the matching flight so the caller always gets a single object.
+    if (data && Array.isArray(data.flights)) {
+      return data.flights.find((flight) => flight.id === id) || null;
+    }
+    return data.flight || data;
   } catch (error) {
     console.error('Error fetching flight:', error);
     throw error;
@@ -109,7 +115,20 @@ export const getFlightById = async (id) => {
 export const getFlightSeats = async (id) => {
   try {
     const response = await apiClient.get(`/api/flights/${id}/seats`);
-    return response.data;
+    const data = response.data;
+    // Tolerate backends that return the full flight list instead of seat info.
+    if (data && Array.isArray(data.flights)) {
+      const flight = data.flights.find((item) => item.id === id);
+      if (flight) {
+        return {
+          flightId: flight.id,
+          flightNumber: flight.flight_number,
+          totalSeats: flight.total_seats,
+          availableSeats: flight.available_seats,
+        };
+      }
+    }
+    return data;
   } catch (error) {
     console.error('Error fetching seat availability:', error);
     throw error;
@@ -140,7 +159,12 @@ export const getBookings = async (params = {}) => {
 export const getBookingById = async (id) => {
   try {
     const response = await apiClient.get(`/api/bookings/${id}`);
-    return response.data.booking || response.data;
+    const data = response.data;
+    // The gateway may return the full list instead of one booking; pick the match.
+    if (data && Array.isArray(data.bookings)) {
+      return data.bookings.find((booking) => booking.id === id) || null;
+    }
+    return data.booking || data;
   } catch (error) {
     console.error('Error fetching booking:', error);
     throw error;
@@ -181,7 +205,12 @@ export const processPayment = async (paymentData) => {
 export const getPaymentById = async (id) => {
   try {
     const response = await apiClient.get(`/api/payments/${id}`);
-    return response.data.payment || response.data;
+    const data = response.data;
+    // Tolerate the gateway returning the full list instead of one payment.
+    if (data && Array.isArray(data.payments)) {
+      return data.payments.find((payment) => payment.id === id) || null;
+    }
+    return data.payment || data;
   } catch (error) {
     console.error('Error fetching payment:', error);
     throw error;
@@ -191,6 +220,17 @@ export const getPaymentById = async (id) => {
 export const getPaymentsByBooking = async (bookingId) => {
   try {
     const response = await apiClient.get('/api/payments', { params: { bookingId } });
+    return response.data.payments || response.data || [];
+  } catch (error) {
+    console.error('Error fetching payments:', error);
+    throw error;
+  }
+};
+
+// Admin: list every payment (optionally filtered by status).
+export const getAllPayments = async (params = {}) => {
+  try {
+    const response = await apiClient.get('/api/payments', { params });
     return response.data.payments || response.data || [];
   } catch (error) {
     console.error('Error fetching payments:', error);
@@ -328,6 +368,36 @@ export const getUsers = async () => {
     return response.data.users || response.data || [];
   } catch (error) {
     console.error('Error fetching users:', error);
+    throw error;
+  }
+};
+
+export const createFlight = async (flightData) => {
+  try {
+    const response = await apiClient.post('/api/flights', flightData);
+    return response.data;
+  } catch (error) {
+    console.error('Error creating flight:', error);
+    throw error;
+  }
+};
+
+export const updateFlight = async (id, flightData) => {
+  try {
+    const response = await apiClient.put(`/api/flights/${id}`, flightData);
+    return response.data;
+  } catch (error) {
+    console.error('Error updating flight:', error);
+    throw error;
+  }
+};
+
+export const deleteFlight = async (id) => {
+  try {
+    const response = await apiClient.delete(`/api/flights/${id}`);
+    return response.data;
+  } catch (error) {
+    console.error('Error deleting flight:', error);
     throw error;
   }
 };

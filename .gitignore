@@ -1,8 +1,10 @@
 # Dependencies
 node_modules/
-package-lock.json
 npm-debug.log
 yarn-error.log
+
+# Logs
+*.log
 
 # Python
 __pycache__/
@@ -23,9 +25,14 @@ build/
 out/
 
 # Environment variables
-.env
+# Committed .env / .env.production ARE allowed (the Amplify build reads them).
+# Local overrides and anything *.local stay out of git.
 .env.local
 .env.*.local
+
+# Secrets / keys — NEVER commit (these would leak if the repo is pushed to GitHub)
+*.pem
+/aws/
 
 # IDE
 .vscode/
@@ -42,4 +49,3 @@ coverage/
 # Docker
 docker-compose.override.yml
 .dockerignore
-

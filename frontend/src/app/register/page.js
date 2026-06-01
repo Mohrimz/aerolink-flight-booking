@@ -1,20 +1,27 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { UserPlus, ArrowRight } from 'lucide-react';
+import { ArrowRight, PlaneTakeoff } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '@/contexts/AuthContext';
-import { getApiErrorMessage } from '@/lib/utils';
+import { getApiErrorMessage, roleHomePath } from '@/lib/utils';
 
 function isValidEmail(email) {
   return /[^\s@]+@[^\s@]+\.[^\s@]+/.test(email);
 }
 
+function isValidPassword(password) {
+  return /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,100}$/.test(password);
+}
+
+const inputClass =
+  'min-h-[52px] w-full rounded-2xl border border-sand-line bg-white px-4 py-3 text-base outline-none transition focus:border-brand-400 focus:ring-4 focus:ring-brand-100';
+
 export default function RegisterPage() {
   const router = useRouter();
-  const { register } = useAuth();
+  const { register, user } = useAuth();
   const [formData, setFormData] = useState({
     firstName: '',
     lastName: '',
@@ -24,6 +31,13 @@ export default function RegisterPage() {
     confirmPassword: '',
   });
   const [loading, setLoading] = useState(false);
+
+  // Authenticated users shouldn't see the registration form.
+  useEffect(() => {
+    if (user) {
+      router.replace(roleHomePath(user));
+    }
+  }, [router, user]);
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -43,8 +57,8 @@ export default function RegisterPage() {
       return;
     }
 
-    if (formData.password.length < 6) {
-      toast.error('Password must be at least 6 characters');
+    if (!isValidPassword(formData.password)) {
+      toast.error('Password must be 8+ characters and include uppercase, lowercase, and a digit');
       return;
     }
 
@@ -64,7 +78,7 @@ export default function RegisterPage() {
         password: formData.password,
       });
 
-      toast.success('Account created. Please log in.');
+      toast.success('Account created. Please sign in.');
       router.push('/login');
     } catch (error) {
       toast.error(getApiErrorMessage(error));
@@ -74,95 +88,74 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-12 sm:px-6 lg:px-8">
-      <div className="rounded-3xl border border-slate-200 bg-white p-8 shadow-sm">
-        <div className="mb-6 flex items-center gap-3">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-950 text-white">
-            <UserPlus className="h-5 w-5" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-semibold text-slate-950">Create your AeroLink account</h1>
-            <p className="text-sm text-slate-500">Register to book flights and track your trips.</p>
-          </div>
+    <div className="flex min-h-screen items-center justify-center px-4 py-10 sm:px-6">
+      <div className="w-full max-w-xl">
+        <div className="mb-8 flex flex-col items-center text-center">
+          <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-ink text-white shadow-soft">
+            <PlaneTakeoff className="h-6 w-6" />
+          </span>
+          <h1 className="mt-4 font-display text-3xl font-semibold tracking-tight text-ink">AeroLink</h1>
+          <p className="mt-1 text-sm text-ink-muted">Create your account and start exploring.</p>
         </div>
 
-        <form onSubmit={handleSubmit} className="grid gap-4 md:grid-cols-2">
-          <div>
-            <label className="mb-2 block font-semibold text-slate-700">First name</label>
-            <input
-              type="text"
-              name="firstName"
-              value={formData.firstName}
-              onChange={handleChange}
-              className="w-full rounded-xl border border-slate-200 px-4 py-3 outline-none transition focus:border-sky-400 focus:ring-4 focus:ring-sky-100"
-            />
-          </div>
-          <div>
-            <label className="mb-2 block font-semibold text-slate-700">Last name</label>
-            <input
-              type="text"
-              name="lastName"
-              value={formData.lastName}
-              onChange={handleChange}
-              className="w-full rounded-xl border border-slate-200 px-4 py-3 outline-none transition focus:border-sky-400 focus:ring-4 focus:ring-sky-100"
-            />
-          </div>
-          <div className="md:col-span-2">
-            <label className="mb-2 block font-semibold text-slate-700">Email</label>
-            <input
-              type="email"
-              name="email"
-              value={formData.email}
-              onChange={handleChange}
-              className="w-full rounded-xl border border-slate-200 px-4 py-3 outline-none transition focus:border-sky-400 focus:ring-4 focus:ring-sky-100"
-            />
-          </div>
-          <div className="md:col-span-2">
-            <label className="mb-2 block font-semibold text-slate-700">Phone</label>
-            <input
-              type="text"
-              name="phone"
-              value={formData.phone}
-              onChange={handleChange}
-              className="w-full rounded-xl border border-slate-200 px-4 py-3 outline-none transition focus:border-sky-400 focus:ring-4 focus:ring-sky-100"
-            />
-          </div>
-          <div>
-            <label className="mb-2 block font-semibold text-slate-700">Password</label>
-            <input
-              type="password"
-              name="password"
-              value={formData.password}
-              onChange={handleChange}
-              className="w-full rounded-xl border border-slate-200 px-4 py-3 outline-none transition focus:border-sky-400 focus:ring-4 focus:ring-sky-100"
-            />
-          </div>
-          <div>
-            <label className="mb-2 block font-semibold text-slate-700">Confirm password</label>
-            <input
-              type="password"
-              name="confirmPassword"
-              value={formData.confirmPassword}
-              onChange={handleChange}
-              className="w-full rounded-xl border border-slate-200 px-4 py-3 outline-none transition focus:border-sky-400 focus:ring-4 focus:ring-sky-100"
-            />
-          </div>
+        <div className="rounded-3xl border border-sand-line bg-white/90 p-6 shadow-card backdrop-blur sm:p-8">
+          <h2 className="font-display text-2xl font-semibold text-ink">Create account</h2>
+          <p className="mt-1 text-sm text-ink-muted">Register to book flights and track your trips.</p>
 
-          <div className="md:col-span-2">
-            <button
-              type="submit"
-              disabled={loading}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-sky-600 px-4 py-3 font-semibold text-white transition hover:bg-sky-500 disabled:cursor-not-allowed disabled:bg-sky-300"
-            >
-              {loading ? 'Creating account...' : 'Register'}
-              <ArrowRight className="h-4 w-4" />
-            </button>
-          </div>
-        </form>
+          <form onSubmit={handleSubmit} className="mt-6 grid gap-4 sm:grid-cols-2" noValidate>
+            <div>
+              <label className="mb-2 block text-sm font-semibold text-ink">First name</label>
+              <input type="text" name="firstName" value={formData.firstName} onChange={handleChange} placeholder="Jane" className={inputClass} />
+            </div>
+            <div>
+              <label className="mb-2 block text-sm font-semibold text-ink">Last name</label>
+              <input type="text" name="lastName" value={formData.lastName} onChange={handleChange} placeholder="Doe" className={inputClass} />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="mb-2 block text-sm font-semibold text-ink">Email</label>
+              <input type="email" name="email" autoComplete="email" value={formData.email} onChange={handleChange} placeholder="you@example.com" className={inputClass} />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="mb-2 block text-sm font-semibold text-ink">Phone <span className="font-normal text-ink-muted">(optional)</span></label>
+              <input type="text" name="phone" value={formData.phone} onChange={handleChange} placeholder="+44 7700 900000" className={inputClass} />
+            </div>
+            <div>
+              <label className="mb-2 block text-sm font-semibold text-ink">Password</label>
+              <input type="password" name="password" autoComplete="new-password" value={formData.password} onChange={handleChange} placeholder="••••••••" className={inputClass} />
+            </div>
+            <div>
+              <label className="mb-2 block text-sm font-semibold text-ink">Confirm password</label>
+              <input type="password" name="confirmPassword" autoComplete="new-password" value={formData.confirmPassword} onChange={handleChange} placeholder="••••••••" className={inputClass} />
+            </div>
+            <p className="sm:col-span-2 text-xs text-ink-muted">
+              Use 8+ characters with uppercase, lowercase, and a number.
+            </p>
 
-        <p className="mt-6 text-sm text-slate-600">
+            <div className="sm:col-span-2">
+              <button
+                type="submit"
+                disabled={loading}
+                className="inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-brand-600 px-4 py-3 text-base font-semibold text-white shadow-glow transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {loading ? (
+                  <>
+                    <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+                    Creating account…
+                  </>
+                ) : (
+                  <>
+                    Create account
+                    <ArrowRight className="h-5 w-5" />
+                  </>
+                )}
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <p className="mt-6 text-center text-sm text-ink-muted">
           Already have an account?{' '}
-          <Link href="/login" className="font-semibold text-sky-700 hover:text-sky-600">
+          <Link href="/login" className="font-semibold text-brand-700 transition hover:text-brand-600">
             Sign in
           </Link>
         </p>

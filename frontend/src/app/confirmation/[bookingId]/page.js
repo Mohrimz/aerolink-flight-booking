@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useSearchParams } from 'next/navigation';
+import { CheckCircle2 } from 'lucide-react';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import { getBookingById, getPaymentsByBooking } from '@/lib/api';
@@ -55,49 +56,51 @@ export default function ConfirmationBookingPage() {
 
   return (
     <ProtectedRoute>
-      <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6 lg:px-8">
-        <div className="rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-          <div className="mb-4 text-5xl">✅</div>
-          <h1 className="text-3xl font-semibold text-slate-950">Booking Confirmed</h1>
-          <p className="mt-3 text-slate-600">Your booking and payment have been processed successfully.</p>
+      <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
+        <div className="rounded-3xl border border-sand-line bg-white p-6 text-center shadow-card sm:p-8">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
+            <CheckCircle2 className="h-9 w-9" />
+          </div>
+          <h1 className="mt-4 font-display text-3xl font-semibold tracking-tight text-ink">Booking confirmed</h1>
+          <p className="mt-3 text-ink-muted">Your booking and payment have been processed successfully.</p>
 
-          <div className="mt-8 grid gap-4 rounded-2xl bg-sky-50 p-5 text-left sm:grid-cols-2">
+          <div className="mt-8 grid gap-4 rounded-2xl bg-sand-deep p-5 text-left sm:grid-cols-2">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-sky-700">Booking ID</p>
-              <p className="mt-1 font-semibold text-slate-900">{booking?.id}</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-brand-600">Booking ID</p>
+              <p className="mt-1 font-semibold text-ink">{booking?.id}</p>
             </div>
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-sky-700">Flight</p>
-              <p className="mt-1 font-semibold text-slate-900">{booking?.flight_number}</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-brand-600">Flight</p>
+              <p className="mt-1 font-semibold text-ink">{booking?.flight_number}</p>
             </div>
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-sky-700">Seat</p>
-              <p className="mt-1 font-semibold text-slate-900">{booking?.seat_number}</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-brand-600">Seat</p>
+              <p className="mt-1 font-semibold text-ink">{booking?.seat_number}</p>
             </div>
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-sky-700">Amount</p>
-              <p className="mt-1 font-semibold text-slate-900">{formatCurrency(booking?.total_amount, booking?.currency)}</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-brand-600">Amount</p>
+              <p className="mt-1 font-semibold text-ink">{formatCurrency(booking?.total_amount, booking?.currency)}</p>
             </div>
           </div>
 
-          <div className="mt-6 text-sm text-slate-600">
+          <div className="mt-6 text-sm text-ink-muted">
             Departure: {formatFlightTime(booking?.departure_time || searchParams.get('departureTime'))}
           </div>
 
           {payments.length > 0 ? (
-            <div className="mt-8 rounded-2xl border border-slate-200 p-5 text-left">
-              <p className="text-sm font-semibold uppercase tracking-[0.2em] text-slate-500">Payment record</p>
-              <p className="mt-2 text-sm text-slate-700">Payment ID: {payments[0].id}</p>
-              <p className="text-sm text-slate-700">Status: {payments[0].status}</p>
+            <div className="mt-8 rounded-2xl border border-sand-line p-5 text-left">
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-ink-muted">Payment record</p>
+              <p className="mt-2 text-sm text-ink-soft">Payment ID: {payments[0].id}</p>
+              <p className="text-sm text-ink-soft">Status: {payments[0].status}</p>
             </div>
           ) : null}
 
           <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-            <Link href="/my-bookings" className="rounded-xl bg-sky-600 px-6 py-3 font-semibold text-white transition hover:bg-sky-500">
+            <Link href="/my-bookings" className="rounded-2xl bg-brand-600 px-6 py-3 font-semibold text-white shadow-glow transition hover:bg-brand-700">
               View bookings
             </Link>
-            <Link href="/" className="rounded-xl border border-slate-200 px-6 py-3 font-semibold text-slate-700 transition hover:border-sky-200 hover:text-sky-700">
-              Back home
+            <Link href="/flights" className="rounded-2xl border border-sand-line px-6 py-3 font-semibold text-ink-soft transition hover:border-brand-300 hover:text-brand-700">
+              Browse more flights
             </Link>
           </div>
         </div>

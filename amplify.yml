@@ -1,0 +1,23 @@
+version: 1
+# Monorepo build spec: the Next.js app lives in the frontend/ subfolder.
+# Amplify hosts it in SSR (Web Compute) mode because next.config.js uses
+# rewrites() and dynamic routes (do NOT set output:'export').
+applications:
+  - appRoot: frontend
+    frontend:
+      phases:
+        preBuild:
+          commands:
+            - npm ci
+        build:
+          commands:
+            - npm run build
+      artifacts:
+        # For a Next.js SSR app, the build output directory is .next
+        # (relative to appRoot, i.e. frontend/.next).
+        baseDirectory: .next
+        files:
+          - '**/*'
+      cache:
+        paths:
+          - node_modules/**/*

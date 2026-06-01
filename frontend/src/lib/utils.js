@@ -31,6 +31,14 @@ export function formatFlightTime(value) {
 }
 
 /**
+ * Returns the default landing route for a user based on their role.
+ * ADMIN users land on the admin dashboard, everyone else on flight search.
+ */
+export function roleHomePath(user) {
+  return user?.role === 'ADMIN' ? '/admin' : '/flights';
+}
+
+/**
  * Extracts a readable error message from Axios or backend responses.
  */
 export function getApiErrorMessage(error) {
@@ -50,6 +58,13 @@ export function getApiErrorMessage(error) {
 
   if (Array.isArray(responseData.errors) && responseData.errors.length > 0) {
     return responseData.errors
+      .map((item) => item.message || item.msg || String(item))
+      .join(', ');
+  }
+
+  // Joi-style validation responses: { error: 'Validation failed', details: [{ field, message }] }
+  if (Array.isArray(responseData.details) && responseData.details.length > 0) {
+    return responseData.details
       .map((item) => item.message || item.msg || String(item))
       .join(', ');
   }

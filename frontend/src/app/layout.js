@@ -1,7 +1,19 @@
 import './globals.css'
+import { Inter, Sora } from 'next/font/google'
 import AppProviders from '@/components/AppProviders'
-import Footer from '@/components/Footer'
-import Navbar from '@/components/Navbar'
+import AppShell from '@/components/AppShell'
+
+const inter = Inter({
+  subsets: ['latin'],
+  variable: '--font-inter',
+  display: 'swap',
+})
+
+const sora = Sora({
+  subsets: ['latin'],
+  variable: '--font-sora',
+  display: 'swap',
+})
 
 export const metadata = {
   title: 'AeroLink',
@@ -10,14 +22,10 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en">
+    <html lang="en" className={`${inter.variable} ${sora.variable}`}>
       <body>
         <AppProviders>
-          <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
-            <Navbar />
-            <main className="flex-1">{children}</main>
-            <Footer />
-          </div>
+          <AppShell>{children}</AppShell>
         </AppProviders>
       </body>
     </html>

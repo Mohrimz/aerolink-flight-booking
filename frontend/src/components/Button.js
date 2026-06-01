@@ -1,11 +1,12 @@
-export default function Button({ children, onClick, className = '' }) {
+export default function Button({ children, onClick, type = 'button', className = '', disabled = false }) {
   return (
     <button
+      type={type}
       onClick={onClick}
-      className={`bg-blue-500 text-white font-semibold py-2 px-4 rounded hover:bg-blue-600 ${className}`}
+      disabled={disabled}
+      className={`inline-flex items-center justify-center gap-2 rounded-2xl bg-brand-600 px-5 py-3 text-sm font-semibold text-white shadow-glow transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60 ${className}`}
     >
       {children}
     </button>
   );
 }
-
