@@ -43,6 +43,7 @@ export default function PaymentBookingPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [selectedCardId, setSelectedCardId] = useState('');
+  const [showConfirm, setShowConfirm] = useState(false);
 
   useEffect(() => {
     const fetchBooking = async () => {
@@ -61,12 +62,23 @@ export default function PaymentBookingPage() {
     fetchBooking();
   }, [bookingId]);
 
-  const handleSubmit = async (event) => {
+  const handleSubmit = (event) => {
     event.preventDefault();
 
+    if (!selectedCardId) {
+      toast.error('Select a card to continue');
+      return;
+    }
+
+    // Ask the user to confirm before completing the booking/payment.
+    setShowConfirm(true);
+  };
+
+  const confirmAndPay = async () => {
     const card = DEMO_CARDS.find((item) => item.id === selectedCardId);
     if (!card) {
       toast.error('Select a card to continue');
+      setShowConfirm(false);
       return;
     }
 
@@ -90,6 +102,7 @@ export default function PaymentBookingPage() {
       router.push(`/confirmation/${bookingId}?paymentId=${paymentId}`);
     } catch (submitError) {
       toast.error(getApiErrorMessage(submitError));
+      setShowConfirm(false);
     } finally {
       setSubmitting(false);
     }
@@ -106,6 +119,9 @@ export default function PaymentBookingPage() {
   if (error) {
     return <div className="mx-auto max-w-3xl px-4 py-12 text-red-700">{error}</div>;
   }
+
+  const selectedCard = DEMO_CARDS.find((item) => item.id === selectedCardId);
+  const lastFour = selectedCard ? selectedCard.number.replace(/\s/g, '').slice(-4) : '';
 
   return (
     <ProtectedRoute>
@@ -219,6 +235,60 @@ export default function PaymentBookingPage() {
             </div>
           </aside>
         </form>
+
+        {showConfirm && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 px-4">
+            <div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-soft">
+              <h3 className="font-display text-lg font-semibold text-ink">Confirm payment</h3>
+              <p className="mt-1 text-sm text-ink-muted">Review the details and confirm to complete your booking.</p>
+
+              <dl className="mt-5 space-y-3 text-sm">
+                <div className="flex items-center justify-between gap-4">
+                  <dt className="text-ink-muted">Flight</dt>
+                  <dd className="font-medium text-ink">{booking?.flight_number}</dd>
+                </div>
+                <div className="flex items-center justify-between gap-4">
+                  <dt className="text-ink-muted">Seat</dt>
+                  <dd className="font-medium text-ink">{booking?.seat_number}</dd>
+                </div>
+                <div className="flex items-center justify-between gap-4">
+                  <dt className="text-ink-muted">Card</dt>
+                  <dd className="font-medium text-ink">{selectedCard ? `${selectedCard.brand} •••• ${lastFour}` : '—'}</dd>
+                </div>
+                <div className="flex items-center justify-between gap-4 border-t border-sand-line pt-3">
+                  <dt className="text-ink-muted">Amount</dt>
+                  <dd className="font-display text-lg font-semibold text-ink">{formatCurrency(booking?.total_amount, booking?.currency)}</dd>
+                </div>
+              </dl>
+
+              <div className="mt-6 flex gap-3">
+                <button
+                  type="button"
+                  onClick={() => setShowConfirm(false)}
+                  disabled={submitting}
+                  className="min-h-[48px] flex-1 rounded-2xl border border-sand-line px-4 py-3 text-sm font-semibold text-ink-soft transition hover:bg-sand-deep disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={confirmAndPay}
+                  disabled={submitting}
+                  className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-2xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white shadow-card transition hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {submitting ? (
+                    <>
+                      <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+                      Processing…
+                    </>
+                  ) : (
+                    'Confirm & pay'
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </ProtectedRoute>
   );

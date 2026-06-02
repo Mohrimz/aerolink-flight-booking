@@ -5,26 +5,45 @@ import { useParams, useRouter } from 'next/navigation';
 import toast from 'react-hot-toast';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import LoadingSpinner from '@/components/LoadingSpinner';
-import { useAuth } from '@/contexts/AuthContext';
-import { createBooking, getFlightById, getFlightSeats } from '@/lib/api';
+import { useAuth } from 'react-oidc-context';
+import { createBooking, getBookings, getFlightById, getFlightSeats } from '@/lib/api';
 import { formatCurrency, formatFlightTime, getApiErrorMessage } from '@/lib/utils';
 
-function generateSeatOptions(totalSeats, availableSeats) {
-  const seatRows = Math.max(1, Math.ceil(totalSeats / 6));
+// Build the full cabin and flag which seats are reserved (taken) vs open.
+// Actually-booked seat numbers (from existing bookings) are always reserved.
+// The API's available count is then used to pad remaining occupancy with a
+// deterministic spread, so the map reflects how full the flight is.
+function generateSeatMap(totalSeats, availableSeats, takenSeats = []) {
   const seatLetters = ['A', 'B', 'C', 'D', 'E', 'F'];
+  const total = Math.max(0, Number(totalSeats) || 0);
+  const available = Math.max(0, Math.min(total, Number(availableSeats) || 0));
+  const occupied = total - available;
+
   const seats = [];
-
-  for (let row = 1; row <= seatRows && seats.length < availableSeats; row += 1) {
-    for (const seatLetter of seatLetters) {
-      if (seats.length >= availableSeats) {
-        break;
-      }
-
-      seats.push(`${row}${seatLetter}`);
+  const rows = Math.max(1, Math.ceil(total / seatLetters.length));
+  for (let row = 1; row <= rows && seats.length < total; row += 1) {
+    for (const letter of seatLetters) {
+      if (seats.length >= total) break;
+      seats.push(`${row}${letter}`);
     }
   }
 
-  return seats;
+  // Real booked seats are ALWAYS reserved.
+  const reserved = new Set(takenSeats.filter(Boolean));
+
+  // Pad with deterministically spread seats so the map reflects total occupancy.
+  if (occupied > reserved.size && total > 0) {
+    const stride = Math.max(1, Math.floor(total / occupied));
+    for (let i = 0; i < total && reserved.size < occupied; i += 1) {
+      reserved.add(seats[(i * stride) % total]);
+    }
+    // Guarantee the occupied count is reached even if the stride pattern repeats.
+    for (let i = 0; i < total && reserved.size < occupied; i += 1) {
+      reserved.add(seats[i]);
+    }
+  }
+
+  return seats.map((seat) => ({ seat, reserved: reserved.has(seat) }));
 }
 
 const inputClass =
@@ -33,11 +52,12 @@ const inputClass =
 export default function BookFlightPage() {
   const params = useParams();
   const router = useRouter();
-  const { user } = useAuth();
+  const auth = useAuth();
   const flightId = params.flightId;
 
   const [flight, setFlight] = useState(null);
   const [seatInfo, setSeatInfo] = useState(null);
+  const [flightBookings, setFlightBookings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -51,13 +71,18 @@ export default function BookFlightPage() {
   useEffect(() => {
     const fetchFlight = async () => {
       try {
-        const [flightResponse, seatsResponse] = await Promise.all([
+        const [flightRes, seatsRes, bookingsRes] = await Promise.allSettled([
           getFlightById(flightId),
           getFlightSeats(flightId),
+          getBookings({ flightId }),
         ]);
 
-        setFlight(flightResponse);
-        setSeatInfo(seatsResponse);
+        if (flightRes.status === 'fulfilled') setFlight(flightRes.value);
+        else throw flightRes.reason;
+
+        if (seatsRes.status === 'fulfilled') setSeatInfo(seatsRes.value);
+        // Booked seats are a best-effort enhancement; ignore if unavailable.
+        if (bookingsRes.status === 'fulfilled') setFlightBookings(bookingsRes.value || []);
       } catch (fetchError) {
         const message = getApiErrorMessage(fetchError);
         setError(message);
@@ -71,25 +96,33 @@ export default function BookFlightPage() {
   }, [flightId]);
 
   useEffect(() => {
-    if (user) {
-      // The user object can be camelCase (from login) or snake_case (from /me),
-      // so check both. Never fall back to email — it isn't a valid name.
-      const fullName = [user.first_name || user.firstName, user.last_name || user.lastName]
-        .filter(Boolean)
-        .join(' ');
+    const profile = auth.user?.profile;
+    if (profile) {
+      // Cognito ID-token claims (openid/profile scope). Never fall back to email
+      // for the name — the backend rejects non-letter passenger names.
+      const fullName = [profile.given_name, profile.family_name].filter(Boolean).join(' ') || profile.name || '';
       setFormData({
         passengerName: fullName,
-        passengerEmail: user.email || '',
-        passengerPhone: user.phone || '',
+        passengerEmail: profile.email || '',
+        passengerPhone: profile.phone_number || '',
       });
     }
-  }, [user]);
+  }, [auth.user]);
 
-  const seatOptions = useMemo(() => {
+  const takenSeats = useMemo(
+    () =>
+      (flightBookings || [])
+        .filter((b) => (b.status || '').toUpperCase() !== 'CANCELLED')
+        .map((b) => b.seat_number || b.seatNumber)
+        .filter(Boolean),
+    [flightBookings]
+  );
+
+  const seatMap = useMemo(() => {
     const totalSeats = seatInfo?.totalSeats || seatInfo?.total_seats || flight?.total_seats || 0;
     const availableSeats = seatInfo?.availableSeats || seatInfo?.available_seats || flight?.available_seats || 0;
-    return generateSeatOptions(totalSeats, availableSeats || 1);
-  }, [flight, seatInfo]);
+    return generateSeatMap(totalSeats, availableSeats, takenSeats);
+  }, [flight, seatInfo, takenSeats]);
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -182,18 +215,36 @@ export default function BookFlightPage() {
 
             <div className="mt-6">
               <h2 className="font-display text-xl font-semibold text-ink">Seat selection</h2>
+
+              <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-ink-muted">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-3.5 w-3.5 rounded border border-emerald-300 bg-emerald-50" /> Available
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-3.5 w-3.5 rounded bg-brand-600" /> Selected
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-3.5 w-3.5 rounded bg-ink/15" /> Reserved
+                </span>
+              </div>
+
               <div className="mt-4 grid max-h-[320px] grid-cols-4 gap-2 overflow-y-auto sm:grid-cols-6 lg:grid-cols-6">
-                {seatOptions.map((seat) => {
+                {seatMap.map(({ seat, reserved }) => {
                   const active = seat === selectedSeat;
                   return (
                     <button
                       key={seat}
                       type="button"
-                      onClick={() => setSelectedSeat(seat)}
+                      disabled={reserved}
+                      aria-disabled={reserved}
+                      title={reserved ? 'Reserved' : 'Available'}
+                      onClick={() => !reserved && setSelectedSeat(seat)}
                       className={`min-h-[44px] rounded-xl border px-3 py-2 text-sm font-semibold transition ${
-                        active
+                        reserved
+                          ? 'cursor-not-allowed border-sand-line bg-ink/10 text-ink-muted line-through'
+                          : active
                           ? 'border-brand-600 bg-brand-600 text-white shadow-glow'
-                          : 'border-sand-line bg-sand-deep text-ink-soft hover:border-brand-300 hover:bg-brand-50'
+                          : 'border-emerald-300 bg-emerald-50 text-emerald-700 hover:border-emerald-400 hover:bg-emerald-100'
                       }`}
                     >
                       {seat}

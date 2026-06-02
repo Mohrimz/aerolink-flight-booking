@@ -1,5 +1,6 @@
 import './globals.css'
 import { Inter, Sora } from 'next/font/google'
+import CognitoProvider from '@/components/CognitoProvider'
 import AppProviders from '@/components/AppProviders'
 import AppShell from '@/components/AppShell'
 
@@ -24,9 +25,11 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en" className={`${inter.variable} ${sora.variable}`}>
       <body>
-        <AppProviders>
-          <AppShell>{children}</AppShell>
-        </AppProviders>
+        <CognitoProvider>
+          <AppProviders>
+            <AppShell>{children}</AppShell>
+          </AppProviders>
+        </CognitoProvider>
       </body>
     </html>
   )

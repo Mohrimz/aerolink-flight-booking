@@ -1,30 +1,22 @@
 'use client';
 
+import { useAuth } from 'react-oidc-context';
 import { useEffect } from 'react';
-import { usePathname, useRouter } from 'next/navigation';
-import LoadingSpinner from '@/components/LoadingSpinner';
-import { useAuth } from '@/contexts/AuthContext';
+import { useRouter } from 'next/navigation';
 
 export default function AdminRoute({ children }) {
+  const auth = useAuth();
   const router = useRouter();
-  const pathname = usePathname();
-  const { loading, user } = useAuth();
+  const isAdmin = (auth.user?.profile?.['cognito:groups'] || []).includes('ADMIN');
 
   useEffect(() => {
-    if (!loading && !user) {
-      router.replace(`/login?next=${encodeURIComponent(pathname)}`);
-    } else if (!loading && user && user.role !== 'ADMIN') {
-      router.replace('/?denied=admin');
+    if (!auth.isLoading) {
+      if (!auth.isAuthenticated) router.replace('/login');
+      else if (!isAdmin) router.replace('/flights');
     }
-  }, [loading, pathname, router, user]);
+  }, [auth.isLoading, auth.isAuthenticated, isAdmin, router]);
 
-  if (loading || !user || user.role !== 'ADMIN') {
-    return (
-      <div className="flex min-h-[50vh] items-center justify-center px-4 py-10">
-        <LoadingSpinner label="Verifying admin access" />
-      </div>
-    );
-  }
-
+  if (auth.isLoading) return <div className="p-10 text-center">Loading…</div>;
+  if (!auth.isAuthenticated || !isAdmin) return null;
   return children;
 }

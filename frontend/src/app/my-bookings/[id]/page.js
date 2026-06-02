@@ -4,12 +4,28 @@ import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import LoadingSpinner from '@/components/LoadingSpinner';
-import { checkInBaggage, checkInBooking, cancelBooking, getBookingBaggage, getBookingById, getNotificationsByEmail } from '@/lib/api';
+import { checkInBooking, cancelBooking, getBookingBaggage, getBookingById, getNotificationsByEmail } from '@/lib/api';
 import { formatCurrency, formatFlightTime, getApiErrorMessage } from '@/lib/utils';
 import toast from 'react-hot-toast';
+import { RefreshCcw } from 'lucide-react';
 
-const inputClass =
-  'min-h-[52px] w-full rounded-2xl border border-sand-line bg-white px-4 py-3 text-base outline-none transition focus:border-brand-400 focus:ring-4 focus:ring-brand-100';
+function baggageBadgeClass(status) {
+  switch (status) {
+    case 'COLLECTED':
+    case 'ARRIVED':
+      return 'bg-emerald-50 text-emerald-700';
+    case 'LOADED':
+    case 'IN_TRANSIT':
+      return 'bg-brand-50 text-brand-700';
+    case 'CHECKED_IN':
+    case 'SECURITY_SCAN':
+      return 'bg-amber-50 text-amber-700';
+    case 'LOST':
+      return 'bg-red-50 text-red-700';
+    default:
+      return 'bg-sand-deep text-ink-soft';
+  }
+}
 
 export default function BookingDetailsPage() {
   const params = useParams();
@@ -21,12 +37,8 @@ export default function BookingDetailsPage() {
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
+  const [baggageRefreshing, setBaggageRefreshing] = useState(false);
   const [error, setError] = useState('');
-  const [baggageForm, setBaggageForm] = useState({
-    weightKg: '',
-    baggageType: 'CHECKED',
-    currentLocation: 'Check-in Counter',
-  });
 
   useEffect(() => {
     const fetchBooking = async () => {
@@ -34,13 +46,16 @@ export default function BookingDetailsPage() {
         const bookingResponse = await getBookingById(bookingId);
         setBooking(bookingResponse);
 
-        const [baggageResponse, notificationResponse] = await Promise.all([
+        // Independent fetches: a notifications outage must not hide baggage status.
+        const [baggageRes, notificationRes] = await Promise.allSettled([
           getBookingBaggage(bookingId),
           getNotificationsByEmail(bookingResponse.passenger_email || bookingResponse.passengerEmail),
         ]);
 
-        setBaggage(baggageResponse);
-        setNotifications(notificationResponse.filter((item) => item.related_booking_id === bookingId || item.relatedBookingId === bookingId || item.booking_id === bookingId));
+        if (baggageRes.status === 'fulfilled') setBaggage(baggageRes.value || []);
+        if (notificationRes.status === 'fulfilled') {
+          setNotifications((notificationRes.value || []).filter((item) => item.related_booking_id === bookingId || item.relatedBookingId === bookingId || item.booking_id === bookingId));
+        }
       } catch (fetchError) {
         const message = getApiErrorMessage(fetchError);
         setError(message);
@@ -52,11 +67,6 @@ export default function BookingDetailsPage() {
 
     fetchBooking();
   }, [bookingId]);
-
-  const handleBaggageChange = (event) => {
-    const { name, value } = event.target;
-    setBaggageForm((current) => ({ ...current, [name]: value }));
-  };
 
   const handleCheckIn = async () => {
     setActionLoading(true);
@@ -90,25 +100,15 @@ export default function BookingDetailsPage() {
     }
   };
 
-  const handleBaggageSubmit = async (event) => {
-    event.preventDefault();
-    setActionLoading(true);
-
+  const refreshBaggage = async () => {
+    setBaggageRefreshing(true);
     try {
-      await checkInBaggage(bookingId, {
-        weightKg: Number(baggageForm.weightKg),
-        baggageType: baggageForm.baggageType,
-        currentLocation: baggageForm.currentLocation,
-      });
-
-      toast.success('Baggage checked in');
-      const baggageResponse = await getBookingBaggage(bookingId);
-      setBaggage(baggageResponse);
-      setBaggageForm((current) => ({ ...current, weightKg: '' }));
-    } catch (actionError) {
-      toast.error(getApiErrorMessage(actionError));
+      const list = await getBookingBaggage(bookingId);
+      setBaggage(list || []);
+    } catch (refreshError) {
+      toast.error(getApiErrorMessage(refreshError));
     } finally {
-      setActionLoading(false);
+      setBaggageRefreshing(false);
     }
   };
 
@@ -181,49 +181,33 @@ export default function BookingDetailsPage() {
                 </button>
               </div>
             </div>
-
-            <div className="rounded-3xl border border-sand-line bg-white p-6 shadow-card">
-              <h2 className="font-display text-xl font-semibold text-ink">Baggage check-in</h2>
-              <form onSubmit={handleBaggageSubmit} className="mt-6 grid gap-4 sm:grid-cols-2">
-                <div>
-                  <label className="mb-2 block text-sm font-semibold text-ink">Weight (kg)</label>
-                  <input type="number" name="weightKg" value={baggageForm.weightKg} onChange={handleBaggageChange} className={inputClass} />
-                </div>
-                <div>
-                  <label className="mb-2 block text-sm font-semibold text-ink">Baggage type</label>
-                  <select name="baggageType" value={baggageForm.baggageType} onChange={handleBaggageChange} className={inputClass}>
-                    <option value="CHECKED">CHECKED</option>
-                    <option value="CARRY_ON">CARRY_ON</option>
-                    <option value="OVERSIZED">OVERSIZED</option>
-                  </select>
-                </div>
-                <div className="sm:col-span-2">
-                  <label className="mb-2 block text-sm font-semibold text-ink">Current location</label>
-                  <input type="text" name="currentLocation" value={baggageForm.currentLocation} onChange={handleBaggageChange} className={inputClass} />
-                </div>
-
-                <div className="sm:col-span-2">
-                  <button
-                    type="submit"
-                    disabled={actionLoading}
-                    className="inline-flex min-h-[52px] w-full items-center justify-center rounded-2xl bg-emerald-600 px-4 py-3 font-semibold text-white shadow-card transition hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    {actionLoading ? 'Saving…' : 'Check in baggage'}
-                  </button>
-                </div>
-              </form>
-            </div>
           </section>
 
           <aside className="space-y-6">
             <div className="rounded-3xl border border-sand-line bg-white p-6 shadow-card">
-              <h2 className="font-display text-xl font-semibold text-ink">Checked baggage</h2>
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="font-display text-xl font-semibold text-ink">Checked baggage</h2>
+                <button
+                  type="button"
+                  onClick={refreshBaggage}
+                  disabled={baggageRefreshing}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-sand-line px-3 py-1.5 text-xs font-semibold text-ink-soft transition hover:bg-sand-deep disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  <RefreshCcw className={`h-3.5 w-3.5 ${baggageRefreshing ? 'animate-spin' : ''}`} />
+                  Refresh
+                </button>
+              </div>
+              <p className="mt-1 text-xs text-ink-muted">Bags are registered by our agents; the status updates as your bag moves through the airport.</p>
               <div className="mt-4 space-y-3">
                 {baggage.length > 0 ? baggage.map((item) => (
                   <div key={item.id || item.tag_id} className="rounded-2xl bg-sand-deep p-4 text-sm text-ink-soft">
-                    <p className="font-semibold text-ink">{item.tag_id}</p>
-                    <p>Type: {item.baggage_type}</p>
-                    <p>Status: {item.status}</p>
+                    <div className="flex items-center justify-between gap-3">
+                      <p className="font-semibold text-ink">{item.tag_id}</p>
+                      <span className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-semibold ${baggageBadgeClass(item.status)}`}>{item.status}</span>
+                    </div>
+                    <p className="mt-1">Type: {item.baggage_type}{item.weight_kg ? ` • ${item.weight_kg} kg` : ''}</p>
+                    {item.current_location ? <p className="mt-0.5 text-xs text-ink-muted">Location: {item.current_location}</p> : null}
+                    {item.last_scanned_at ? <p className="text-xs text-ink-muted">Updated: {formatFlightTime(item.last_scanned_at)}</p> : null}
                   </div>
                 )) : <p className="text-sm text-ink-muted">No baggage recorded yet.</p>}
               </div>

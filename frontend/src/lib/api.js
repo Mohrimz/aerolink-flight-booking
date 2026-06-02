@@ -364,7 +364,10 @@ export const getNotificationById = async (id) => {
 // Admin APIs
 export const getUsers = async () => {
   try {
-    const response = await apiClient.get('/api/users');
+    // skipAuthRefresh: a 401 here (e.g. the custom auth-service not yet validating
+    // Cognito tokens) must NOT trigger the global logout-redirect, or the admin
+    // dashboard would bounce to /login in a loop. Let the caller handle it.
+    const response = await apiClient.get('/api/users', { skipAuthRefresh: true });
     return response.data.users || response.data || [];
   } catch (error) {
     console.error('Error fetching users:', error);

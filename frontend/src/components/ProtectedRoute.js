@@ -1,28 +1,20 @@
 'use client';
 
+import { useAuth } from 'react-oidc-context';
 import { useEffect } from 'react';
-import { usePathname, useRouter } from 'next/navigation';
-import LoadingSpinner from '@/components/LoadingSpinner';
-import { useAuth } from '@/contexts/AuthContext';
+import { useRouter } from 'next/navigation';
 
 export default function ProtectedRoute({ children }) {
+  const auth = useAuth();
   const router = useRouter();
-  const pathname = usePathname();
-  const { loading, user } = useAuth();
 
   useEffect(() => {
-    if (!loading && !user) {
-      router.replace(`/login?next=${encodeURIComponent(pathname)}`);
+    if (!auth.isLoading && !auth.isAuthenticated) {
+      router.replace('/login');
     }
-  }, [loading, pathname, router, user]);
+  }, [auth.isLoading, auth.isAuthenticated, router]);
 
-  if (loading || !user) {
-    return (
-      <div className="flex min-h-[50vh] items-center justify-center px-4 py-10">
-        <LoadingSpinner label="Checking session" />
-      </div>
-    );
-  }
-
+  if (auth.isLoading) return <div className="p-10 text-center">Loading…</div>;
+  if (!auth.isAuthenticated) return null;
   return children;
 }

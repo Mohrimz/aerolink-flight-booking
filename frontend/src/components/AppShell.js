@@ -1,9 +1,9 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
+import { useAuth } from 'react-oidc-context';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
-import { useAuth } from '@/contexts/AuthContext';
 
 // Public auth screens never show the app chrome, even mid-redirect.
 const AUTH_ROUTES = ['/login', '/register'];
@@ -14,11 +14,11 @@ const AUTH_ROUTES = ['/login', '/register'];
  * chrome-free layout.
  */
 export default function AppShell({ children }) {
-  const { user } = useAuth();
+  const auth = useAuth();
   const pathname = usePathname();
 
   const isAuthRoute = AUTH_ROUTES.includes(pathname);
-  const showChrome = Boolean(user) && !isAuthRoute;
+  const showChrome = auth.isAuthenticated && !isAuthRoute;
 
   return (
     <div className="flex min-h-screen flex-col bg-sand font-sans text-ink antialiased">

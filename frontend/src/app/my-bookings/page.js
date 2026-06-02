@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Plane } from 'lucide-react';
-import { useAuth } from '@/contexts/AuthContext';
+import { useAuth } from 'react-oidc-context';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import { getBookings } from '@/lib/api';
@@ -24,7 +24,8 @@ function statusBadgeClass(status) {
 }
 
 export default function MyBookingsPage() {
-  const { user } = useAuth();
+  const auth = useAuth();
+  const email = auth.user?.profile?.email;
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -32,7 +33,7 @@ export default function MyBookingsPage() {
   useEffect(() => {
     const fetchBookings = async () => {
       try {
-        const bookingList = await getBookings({ email: user?.email });
+        const bookingList = await getBookings({ email });
         setBookings(bookingList);
       } catch (fetchError) {
         const message = getApiErrorMessage(fetchError);
@@ -43,10 +44,10 @@ export default function MyBookingsPage() {
       }
     };
 
-    if (user?.email) {
+    if (email) {
       fetchBookings();
     }
-  }, [user]);
+  }, [email]);
 
   return (
     <ProtectedRoute>
@@ -54,7 +55,7 @@ export default function MyBookingsPage() {
         <div className="mb-8 flex flex-col gap-2">
           <p className="text-xs font-semibold uppercase tracking-[0.24em] text-brand-600">My bookings</p>
           <h1 className="font-display text-3xl font-semibold tracking-tight text-ink">Your travel history</h1>
-          <p className="text-sm text-ink-muted">Signed in as {user?.email}</p>
+          <p className="text-sm text-ink-muted">Signed in as {email}</p>
         </div>
 
         {loading ? (

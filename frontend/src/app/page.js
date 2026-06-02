@@ -2,30 +2,31 @@
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { useAuth } from 'react-oidc-context';
 import { PlaneTakeoff } from 'lucide-react';
-import { useAuth } from '@/contexts/AuthContext';
-import { roleHomePath } from '@/lib/utils';
 
 /**
- * Auth-first entry point. Logged-out visitors are sent to the login screen;
- * authenticated users are routed straight to their role dashboard.
+ * Auth-first entry point. This is also the OIDC redirect_uri (window.location.origin),
+ * so react-oidc-context completes the code exchange here; once done we route the
+ * user to their role dashboard (ADMIN -> /admin, else -> /flights) or to /login.
  */
 export default function Home() {
+  const auth = useAuth();
   const router = useRouter();
-  const { user, loading } = useAuth();
 
   useEffect(() => {
-    if (loading) {
+    if (auth.isLoading) {
       return;
     }
 
-    if (!user) {
+    if (!auth.isAuthenticated) {
       router.replace('/login');
       return;
     }
 
-    router.replace(roleHomePath(user));
-  }, [loading, user, router]);
+    const groups = auth.user?.profile?.['cognito:groups'] || [];
+    router.replace(groups.includes('ADMIN') ? '/admin' : '/flights');
+  }, [auth.isLoading, auth.isAuthenticated, auth.user, router]);
 
   return (
     <div className="flex min-h-[70vh] flex-col items-center justify-center gap-4 px-4 text-center">

@@ -2,18 +2,21 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { Menu, PlaneTakeoff, X, LogOut, LayoutDashboard, Ticket, Plane } from 'lucide-react';
-import toast from 'react-hot-toast';
-import { useAuth } from '@/contexts/AuthContext';
+import { useAuth } from 'react-oidc-context';
+
+const COGNITO_DOMAIN = 'https://<COGNITO_DOMAIN_PREFIX>.auth.eu-north-1.amazoncognito.com';
+const COGNITO_CLIENT_ID = '<COGNITO_CLIENT_ID>';
 
 export default function Navbar() {
   const pathname = usePathname();
-  const router = useRouter();
-  const { user, logout, loading } = useAuth();
+  const auth = useAuth();
   const [isOpen, setIsOpen] = useState(false);
 
-  const isAuthenticated = Boolean(user);
+  const isAuthenticated = auth.isAuthenticated;
+  const isAdmin = (auth.user?.profile?.['cognito:groups'] || []).includes('ADMIN');
+  const displayName = auth.user?.profile?.email;
 
   const visibleLinks = useMemo(() => {
     if (!isAuthenticated) {
@@ -23,24 +26,16 @@ export default function Navbar() {
       { href: '/flights', label: 'Flights', icon: Plane },
       { href: '/my-bookings', label: 'My Bookings', icon: Ticket },
     ];
-    if (user?.role === 'ADMIN') {
+    if (isAdmin) {
       links.push({ href: '/admin', label: 'Admin', icon: LayoutDashboard, admin: true });
     }
     return links;
-  }, [isAuthenticated, user]);
+  }, [isAuthenticated, isAdmin]);
 
-  const displayName = user?.first_name || user?.firstName || user?.email;
-
-  const handleLogout = async () => {
-    try {
-      await logout();
-      toast.success('Logged out successfully');
-      router.replace('/login');
-    } catch (error) {
-      toast.error('Unable to log out right now');
-    } finally {
-      setIsOpen(false);
-    }
+  const handleLogout = () => {
+    const logoutUri = window.location.origin;
+    auth.removeUser();
+    window.location.href = `${COGNITO_DOMAIN}/logout?client_id=${COGNITO_CLIENT_ID}&logout_uri=${encodeURIComponent(logoutUri)}`;
   };
 
   return (
@@ -85,7 +80,7 @@ export default function Navbar() {
             <div className="hidden items-center gap-3 md:flex">
               <div className="hidden items-center gap-2 rounded-full bg-sand-deep px-4 py-2 text-sm font-medium text-ink lg:flex">
                 <span>{displayName}</span>
-                {user.role === 'ADMIN' ? (
+                {isAdmin ? (
                   <span className="ml-1 inline-flex items-center rounded-full bg-brand-100 px-2 py-0.5 text-xs font-semibold text-brand-700">
                     Admin
                   </span>
@@ -94,8 +89,7 @@ export default function Navbar() {
               <button
                 type="button"
                 onClick={handleLogout}
-                disabled={loading}
-                className="inline-flex items-center gap-2 rounded-full border border-sand-line px-4 py-2 text-sm font-semibold text-ink-soft transition hover:border-brand-300 hover:text-brand-700 disabled:cursor-not-allowed disabled:opacity-60"
+                className="inline-flex items-center gap-2 rounded-full border border-sand-line px-4 py-2 text-sm font-semibold text-ink-soft transition hover:border-brand-300 hover:text-brand-700"
               >
                 <LogOut className="h-4 w-4" />
                 Logout
@@ -120,7 +114,7 @@ export default function Navbar() {
           <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-4 sm:px-6 lg:px-8">
             <div className="mb-1 flex items-center gap-2 px-1 text-sm font-medium text-ink">
               {displayName}
-              {user.role === 'ADMIN' ? (
+              {isAdmin ? (
                 <span className="inline-flex items-center rounded-full bg-brand-100 px-2 py-0.5 text-xs font-semibold text-brand-700">
                   Admin
                 </span>

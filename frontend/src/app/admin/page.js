@@ -12,6 +12,9 @@ import {
   updateFlight,
   deleteFlight,
   refundPayment,
+  checkInBaggage,
+  getBookingBaggage,
+  updateBaggageStatus,
 } from '@/lib/api';
 import { getApiErrorMessage, formatCurrency, formatFlightTime } from '@/lib/utils';
 import toast from 'react-hot-toast';
@@ -26,6 +29,7 @@ import {
   RefreshCcw,
   CreditCard,
   RotateCcw,
+  Luggage,
 } from 'lucide-react';
 
 function toLocalDatetimeInput(iso) {
@@ -37,6 +41,8 @@ function toLocalDatetimeInput(iso) {
 }
 
 const modalInputClass = 'min-h-[48px] rounded-2xl border border-sand-line bg-white px-3 py-2 outline-none transition focus:border-brand-400 focus:ring-4 focus:ring-brand-100';
+
+const BAGGAGE_STATUSES = ['CHECKED_IN', 'SECURITY_SCAN', 'LOADED', 'IN_TRANSIT', 'ARRIVED', 'COLLECTED', 'LOST'];
 
 function statusBadgeClass(status) {
   switch (status) {
@@ -68,6 +74,19 @@ export default function AdminPage() {
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingFlight, setEditingFlight] = useState(null);
+
+  // Baggage registration (staff/check-in-agent operation, ADMIN-only).
+  const [baggageBooking, setBaggageBooking] = useState(null);
+  const [baggageList, setBaggageList] = useState([]);
+  const [baggageLoading, setBaggageLoading] = useState(false);
+  const [baggageSubmitting, setBaggageSubmitting] = useState(false);
+  const [baggageForm, setBaggageForm] = useState({
+    weightKg: '',
+    baggageType: 'CHECKED',
+    currentLocation: 'Check-in Counter',
+  });
+  const [statusDraft, setStatusDraft] = useState({});
+
   const [form, setForm] = useState({
     flightNumber: '',
     aircraft: '',
@@ -186,6 +205,71 @@ export default function AdminPage() {
     } catch (err) {
       const message = getApiErrorMessage(err);
       toast.error(message);
+    }
+  };
+
+  const applyBaggageList = (list) => {
+    const items = list || [];
+    setBaggageList(items);
+    const drafts = {};
+    items.forEach((b) => {
+      if (b.tag_id) drafts[b.tag_id] = { status: b.status, currentLocation: b.current_location || '' };
+    });
+    setStatusDraft(drafts);
+  };
+
+  const openBaggageModal = async (booking) => {
+    const id = booking.id || booking._id;
+    setBaggageBooking(booking);
+    applyBaggageList([]);
+    setBaggageForm({ weightKg: '', baggageType: 'CHECKED', currentLocation: 'Check-in Counter' });
+    setBaggageLoading(true);
+    try {
+      const list = await getBookingBaggage(id);
+      applyBaggageList(list);
+    } catch (err) {
+      toast.error(getApiErrorMessage(err));
+    } finally {
+      setBaggageLoading(false);
+    }
+  };
+
+  const handleBaggageSubmit = async (e) => {
+    e.preventDefault();
+    if (!baggageBooking) return;
+    const id = baggageBooking.id || baggageBooking._id;
+    setBaggageSubmitting(true);
+    try {
+      await checkInBaggage(id, {
+        weightKg: Number(baggageForm.weightKg),
+        baggageType: baggageForm.baggageType,
+        currentLocation: baggageForm.currentLocation,
+      });
+      toast.success('Baggage registered');
+      const list = await getBookingBaggage(id);
+      applyBaggageList(list);
+      setBaggageForm((f) => ({ ...f, weightKg: '' }));
+    } catch (err) {
+      toast.error(getApiErrorMessage(err));
+    } finally {
+      setBaggageSubmitting(false);
+    }
+  };
+
+  const handleStatusUpdate = async (tagId) => {
+    const draft = statusDraft[tagId];
+    if (!draft || !baggageBooking) return;
+    const id = baggageBooking.id || baggageBooking._id;
+    try {
+      await updateBaggageStatus(tagId, {
+        status: draft.status,
+        currentLocation: draft.currentLocation || undefined,
+      });
+      toast.success(`Baggage ${tagId} updated`);
+      const list = await getBookingBaggage(id);
+      applyBaggageList(list);
+    } catch (err) {
+      toast.error(getApiErrorMessage(err));
     }
   };
 
@@ -378,6 +462,7 @@ export default function AdminPage() {
                         <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">Flight</th>
                         <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">Amount</th>
                         <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">Status</th>
+                        <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">Baggage</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-sand-line">
@@ -389,6 +474,12 @@ export default function AdminPage() {
                           <td className="whitespace-nowrap px-4 py-3 text-sm text-ink-soft">{formatCurrency(b.total_amount, 'USD')}</td>
                           <td className="px-4 py-3 text-sm">
                             <span className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-semibold ${statusBadgeClass(b.status)}`}>{b.status}</span>
+                          </td>
+                          <td className="px-4 py-3 text-sm">
+                            <button onClick={() => openBaggageModal(b)} className="inline-flex items-center gap-1.5 rounded-full border border-sand-line px-3 py-1.5 text-sm transition hover:bg-sand-deep">
+                              <Luggage className="h-4 w-4" />
+                              Baggage
+                            </button>
                           </td>
                         </tr>
                       ))}
@@ -405,6 +496,9 @@ export default function AdminPage() {
                       </div>
                       <p className="mt-1 text-sm text-ink-soft">{b.flight_number} • {formatCurrency(b.total_amount, 'USD')}</p>
                       <p className="mt-1 break-all font-mono text-xs text-ink-muted">{b.id || b._id}</p>
+                      <button onClick={() => openBaggageModal(b)} className="mt-3 inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border border-sand-line px-3 py-2 text-sm transition hover:bg-sand-deep">
+                        <Luggage className="h-4 w-4" /> Manage baggage
+                      </button>
                     </div>
                   ))}
                 </div>
@@ -579,6 +673,131 @@ export default function AdminPage() {
                 <div className="mt-4 flex items-center justify-end gap-2">
                   <button type="button" onClick={() => setIsModalOpen(false)} className="min-h-[44px] rounded-full border border-sand-line px-4 py-2 text-sm font-medium text-ink-soft transition hover:bg-sand-deep">Cancel</button>
                   <button type="submit" className="min-h-[44px] rounded-full bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-glow transition hover:bg-brand-700">Save</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {baggageBooking && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 px-4">
+            <div className="max-h-[90vh] w-full max-w-lg overflow-auto rounded-3xl bg-white p-6 shadow-soft">
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <h3 className="font-display text-lg font-semibold text-ink">Baggage check-in</h3>
+                  <p className="mt-1 text-sm text-ink-muted">
+                    {baggageBooking.id || baggageBooking._id} • {baggageBooking.passenger_name} • {baggageBooking.flight_number}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setBaggageBooking(null)}
+                  className="rounded-full border border-sand-line px-3 py-1.5 text-sm font-medium text-ink-soft transition hover:bg-sand-deep"
+                >
+                  Close
+                </button>
+              </div>
+
+              <div className="mt-5">
+                <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Recorded baggage</p>
+                {baggageLoading ? (
+                  <div className="mt-3"><LoadingSpinner label="Loading baggage" /></div>
+                ) : baggageList.length > 0 ? (
+                  <div className="mt-3 space-y-2">
+                    {baggageList.map((item) => {
+                      const draft = statusDraft[item.tag_id] || { status: item.status, currentLocation: item.current_location || '' };
+                      return (
+                        <div key={item.id || item.tag_id} className="rounded-2xl bg-sand-deep p-3 text-sm text-ink-soft">
+                          <div className="flex items-center justify-between gap-3">
+                            <p className="font-semibold text-ink">{item.tag_id}</p>
+                            <span className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-semibold ${statusBadgeClass(item.status)}`}>{item.status}</span>
+                          </div>
+                          <p className="mt-1">{item.baggage_type}{item.weight_kg ? ` • ${item.weight_kg} kg` : ''}</p>
+
+                          <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
+                            <select
+                              value={draft.status}
+                              onChange={(e) => setStatusDraft((d) => ({ ...d, [item.tag_id]: { ...draft, status: e.target.value } }))}
+                              className="min-h-[40px] rounded-xl border border-sand-line bg-white px-2 py-1.5 text-sm outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-100"
+                            >
+                              {BAGGAGE_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
+                            </select>
+                            <input
+                              type="text"
+                              value={draft.currentLocation}
+                              placeholder="Location"
+                              onChange={(e) => setStatusDraft((d) => ({ ...d, [item.tag_id]: { ...draft, currentLocation: e.target.value } }))}
+                              className="min-h-[40px] rounded-xl border border-sand-line bg-white px-2 py-1.5 text-sm outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-100"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => handleStatusUpdate(item.tag_id)}
+                              className="min-h-[40px] rounded-xl bg-ink px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-ink-soft"
+                            >
+                              Update
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <p className="mt-3 text-sm text-ink-muted">No baggage recorded yet.</p>
+                )}
+              </div>
+
+              <form onSubmit={handleBaggageSubmit} className="mt-5 grid gap-3 border-t border-sand-line pt-5 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1.5 block text-sm font-semibold text-ink">Weight (kg)</label>
+                  <input
+                    required
+                    type="number"
+                    min="0"
+                    step="0.1"
+                    placeholder="23"
+                    value={baggageForm.weightKg}
+                    onChange={(e) => setBaggageForm((f) => ({ ...f, weightKg: e.target.value }))}
+                    className={modalInputClass}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1.5 block text-sm font-semibold text-ink">Baggage type</label>
+                  <select
+                    value={baggageForm.baggageType}
+                    onChange={(e) => setBaggageForm((f) => ({ ...f, baggageType: e.target.value }))}
+                    className={modalInputClass}
+                  >
+                    <option value="CHECKED">CHECKED</option>
+                    <option value="CARRY_ON">CARRY_ON</option>
+                    <option value="OVERSIZED">OVERSIZED</option>
+                  </select>
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="mb-1.5 block text-sm font-semibold text-ink">Current location</label>
+                  <input
+                    required
+                    type="text"
+                    placeholder="Check-in Counter"
+                    value={baggageForm.currentLocation}
+                    onChange={(e) => setBaggageForm((f) => ({ ...f, currentLocation: e.target.value }))}
+                    className={modalInputClass}
+                  />
+                </div>
+                <div className="sm:col-span-2 mt-1 flex items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setBaggageBooking(null)}
+                    className="min-h-[44px] rounded-full border border-sand-line px-4 py-2 text-sm font-medium text-ink-soft transition hover:bg-sand-deep"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={baggageSubmitting}
+                    className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-card transition hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {baggageSubmitting ? 'Registering…' : 'Register baggage'}
+                  </button>
                 </div>
               </form>
             </div>
