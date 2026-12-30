@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="420" viewBox="0 0 840 420" role="img" aria-labelledby="title desc">
+  <title id="title">AeroLink architecture</title>
+  <desc id="desc">The browser opens the Next.js web app, which uses Amazon Cognito for sign-in and sends API calls to the Nginx gateway. The gateway routes them to the auth, payment, flight, booking and notification services. The booking service reserves seats through the flight service and sends events through RabbitMQ to the notification service. All services store data in PostgreSQL.</desc>
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif; font-size: 13px; fill: #1a1a2e; }
+    .name { font-size: 15px; font-weight: 600; }
+    .note { font-size: 12.5px; fill: #5b6270; }
+    .mid { text-anchor: middle; }
+    .plain { fill: #f6f8fa; stroke: #c5ccd3; }
+    .main { fill: #1a1a2e; stroke: #1a1a2e; }
+    .on-main { fill: #ffffff; }
+    .note.on-main { fill: #c9cad6; }
+    .service { fill: #fff7ed; stroke: #f97316; }
+    .data { fill: #eef4ff; stroke: #5b8def; }
+    .good { fill: #f0fdf4; stroke: #86d3a2; }
+    .good-text { fill: #166534; font-weight: 600; }
+    .bad { fill: #fef2f2; stroke: #f0a8a8; }
+    .bad-text { fill: #991b1b; font-weight: 600; }
+    .arrow { stroke: #6e7781; stroke-width: 1.5; fill: none; marker-end: url(#head); }
+    .dashed { stroke-dasharray: 5 4; }
+    .lifeline { stroke: #c5ccd3; stroke-width: 1.5; }
+  </style>
+  <defs>
+    <marker id="head" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0 0 L8 4 L0 8 z" fill="#6e7781" />
+    </marker>
+  </defs>
+  <rect x="0.5" y="0.5" width="839" height="419" rx="10" fill="#ffffff" stroke="#d8dee4" />
+
+  <!-- People and sign-in -->
+  <rect class="plain" x="24" y="24" width="190" height="58" rx="8" stroke-width="1.5" />
+  <text class="name mid" x="119" y="50">Browser</text>
+  <text class="note mid" x="119" y="69">passengers and staff</text>
+  <rect class="service" x="325" y="24" width="190" height="58" rx="8" stroke-width="1.5" />
+  <text class="name mid" x="420" y="50">Web app</text>
+  <text class="note mid" x="420" y="69">Next.js, React</text>
+  <rect class="data" x="626" y="24" width="190" height="58" rx="8" stroke-width="1.5" />
+  <text class="name mid" x="721" y="50">Amazon Cognito</text>
+  <text class="note mid" x="721" y="69">accounts and roles</text>
+  <path class="arrow" d="M214 53 L324 53" />
+  <path class="arrow dashed" d="M515 53 L625 53" />
+  <text class="mid" x="570" y="45">sign-in</text>
+
+  <!-- Entry point -->
+  <path class="arrow" d="M420 82 L420 127" />
+  <text class="" x="432" y="109">/api</text>
+  <rect class="main" x="24" y="128" width="792" height="58" rx="8" stroke-width="1.5" />
+  <text class="name mid on-main" x="420" y="154">API gateway</text>
+  <text class="note mid on-main" x="420" y="173">Nginx: routing, rate limits, security headers</text>
+
+  <!-- Services and message queue -->
+  <rect class="service" x="24" y="232" width="106" height="62" rx="8" stroke-width="1.5" />
+  <text class="name mid" x="77" y="260">Auth</text>
+  <text class="note mid" x="77" y="279">service</text>
+  <rect class="service" x="140" y="232" width="106" height="62" rx="8" stroke-width="1.5" />
+  <text class="name mid" x="193" y="260">Payment</text>
+  <text class="note mid" x="193" y="279">service</text>
+  <rect class="service" x="256" y="232" width="106" height="62" rx="8" stroke-width="1.5" />
+  <text class="name mid" x="309" y="260">Flight</text>
+  <text class="note mid" x="309" y="279">service</text>
+  <rect class="service" x="418" y="232" width="106" height="62" rx="8" stroke-width="1.5" />
+  <text class="name mid" x="471" y="260">Booking</text>
+  <text class="note mid" x="471" y="279">service</text>
+  <rect class="data" x="580" y="232" width="106" height="62" rx="8" stroke-width="1.5" />
+  <text class="name mid" x="633" y="260">RabbitMQ</text>
+  <text class="note mid" x="633" y="279">queue</text>
+  <rect class="service" x="710" y="232" width="106" height="62" rx="8" stroke-width="1.5" />
+  <text class="name mid" x="763" y="260">Notification</text>
+  <text class="note mid" x="763" y="279">service</text>
+  <path class="arrow" d="M418 263 L363 263" />
+  <text class="mid" x="390" y="255">seats</text>
+  <path class="arrow" d="M524 263 L579 263" />
+  <text class="mid" x="552" y="255">events</text>
+  <path class="arrow" d="M686 263 L709 263" />
+
+  <!-- Every service answers the gateway and stores its data in PostgreSQL -->
+  <path class="arrow" d="M77 186 L77 231" />
+  <path class="arrow" d="M77 294 L77 337" />
+  <path class="arrow" d="M193 186 L193 231" />
+  <path class="arrow" d="M193 294 L193 337" />
+  <path class="arrow" d="M309 186 L309 231" />
+  <path class="arrow" d="M309 294 L309 337" />
+  <path class="arrow" d="M471 186 L471 231" />
+  <path class="arrow" d="M471 294 L471 337" />
+  <path class="arrow" d="M763 186 L763 231" />
+  <path class="arrow" d="M763 294 L763 337" />
+  <rect class="data" x="24" y="338" width="792" height="58" rx="8" stroke-width="1.5" />
+  <text class="name mid" x="420" y="364">PostgreSQL</text>
+  <text class="note mid" x="420" y="383">one database, separate tables for each service</text>
+</svg>

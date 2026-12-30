@@ -77,28 +77,10 @@ Taken from a local run with demo data.
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    browser([Browser]) --> web["Web app<br/>Next.js"]
-    browser -. "sign-in" .-> cognito["Amazon Cognito"]
-    web -- "/api/*" --> gateway["API gateway<br/>Nginx"]
-
-    gateway --> flight["Flight service"]
-    gateway --> booking["Booking service"]
-    gateway --> payment["Payment service"]
-    gateway --> auth["Auth service"]
-    gateway --> notification["Notification service"]
-
-    booking -- "reserve and release seats" --> flight
-    booking -- "events" --> mq[["RabbitMQ"]]
-    mq --> notification
-
-    flight --> db[("PostgreSQL")]
-    booking --> db
-    payment --> db
-    auth --> db
-    notification --> db
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/architecture-dark.svg">
+  <img src="docs/diagrams/architecture-light.svg" alt="Architecture: the browser opens the Next.js web app, which uses Amazon Cognito for sign-in and calls the Nginx API gateway. The gateway routes to the auth, payment, flight, booking and notification services. The booking service reserves seats at the flight service and sends events through RabbitMQ to the notification service. All services store their data in PostgreSQL.">
+</picture>
 
 | Part | Port | What it does |
 |---|---|---|
@@ -119,28 +101,10 @@ Each service has its own README with its endpoints and settings.
 Booking a flight changes data in two services, so one database transaction cannot cover it. The
 booking service runs the steps in order and undoes them when a later one fails (the saga pattern).
 
-```mermaid
-sequenceDiagram
-    actor P as Passenger
-    participant B as Booking service
-    participant F as Flight service
-    participant Q as RabbitMQ
-    participant N as Notification service
-
-    P->>B: Book seat 12A
-    B->>F: Get flight
-    B->>F: Reserve a seat
-    B->>B: Save booking
-    alt saved
-        B->>Q: booking.created
-        B-->>P: 201 Confirmed
-        Q->>N: booking.created
-        N->>N: Store confirmation message
-    else seat already taken or save failed
-        B->>F: Release the seat
-        B-->>P: 409 or 500, nothing is kept
-    end
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/booking-flow-dark.svg">
+  <img src="docs/diagrams/booking-flow-light.svg" alt="Booking flow: the booking service gets the flight, reserves a seat and saves the booking. If it is saved, it publishes booking.created, answers 201, and the notification service stores a notification. If the seat is already taken or saving fails, it releases the seat and answers 409 or 500, and nothing is kept.">
+</picture>
 
 Code: [`bookings.js`](services/booking-service/src/routes/bookings.js)
 
@@ -281,6 +245,7 @@ instead of account details. [`amplify.yml`](amplify.yml) is the build configurat
 │   ├── e2e/                    End-to-end and role checks
 │   └── load/                   k6 load test
 ├── scripts/                    Demo data
+├── docs/                       Screenshots and diagrams
 └── docker-compose.yml          Runs everything locally
 ```
 
