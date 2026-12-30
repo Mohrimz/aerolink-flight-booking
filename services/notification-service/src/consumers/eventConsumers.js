@@ -92,11 +92,16 @@ async function subscribeToEvent(routingKey, handler) {
 // EVENT HANDLERS — what to do when each event arrives
 // ============================================================
 
+function formatDeparture(value) {
+  const time = new Date(value).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' });
+  return `${time} UTC`;
+}
+
 async function handleBookingCreated(event) {
   await sendEmail({
     to: event.passengerEmail,
     subject: `Booking Confirmed - ${event.flightNumber}`,
-    body: `Hi ${event.passengerName},\n\nYour booking is confirmed!\n\nBooking ID: ${event.bookingId}\nFlight: ${event.flightNumber}\nRoute: ${event.origin} → ${event.destination}\nDeparture: ${event.departureTime}\nSeat: ${event.seatNumber || 'TBD'}\nTotal: $${event.totalAmount}\n\nSafe travels!\nAeroLink Airways`,
+    body: `Hi ${event.passengerName},\n\nYour booking is confirmed!\n\nBooking ID: ${event.bookingId}\nFlight: ${event.flightNumber}\nRoute: ${event.origin} → ${event.destination}\nDeparture: ${formatDeparture(event.departureTime)}\nSeat: ${event.seatNumber || 'TBD'}\nTotal: $${event.totalAmount}\n\nSafe travels!\nAeroLink Airways`,
     eventType: 'booking.created',
     relatedBookingId: event.bookingId,
     relatedFlightId: event.flightId,

@@ -16,7 +16,7 @@ import {
   getBookingBaggage,
   updateBaggageStatus,
 } from '@/lib/api';
-import { getApiErrorMessage, formatCurrency, formatFlightTime } from '@/lib/utils';
+import { formatCurrency, formatFlightTime, formatStatus, getApiErrorMessage } from '@/lib/utils';
 import toast from 'react-hot-toast';
 import {
   Plane,
@@ -41,7 +41,16 @@ function toLocalDatetimeInput(iso) {
 }
 
 const modalInputClass =
-  'min-h-[48px] rounded-2xl border border-sand-line bg-white px-3 py-2 outline-none transition focus:border-brand-400 focus:ring-4 focus:ring-brand-100';
+  'w-full min-h-[48px] rounded-2xl border border-sand-line bg-white px-3 py-2 outline-none transition focus:border-brand-400 focus:ring-4 focus:ring-brand-100';
+
+function Field({ label, children }) {
+  return (
+    <label className="block">
+      <span className="mb-1.5 block text-sm font-semibold text-ink">{label}</span>
+      {children}
+    </label>
+  );
+}
 
 const BAGGAGE_STATUSES = ['CHECKED_IN', 'SECURITY_SCAN', 'LOADED', 'IN_TRANSIT', 'ARRIVED', 'COLLECTED', 'LOST'];
 
@@ -95,8 +104,8 @@ export default function AdminPage() {
     destination: '',
     departureTime: '',
     arrivalTime: '',
-    totalSeats: 0,
-    price: 0,
+    totalSeats: '',
+    price: '',
   });
 
   const reloadData = async () => {
@@ -153,8 +162,8 @@ export default function AdminPage() {
       destination: '',
       departureTime: '',
       arrivalTime: '',
-      totalSeats: 0,
-      price: 0,
+      totalSeats: '',
+      price: '',
     });
     setIsModalOpen(true);
   };
@@ -541,7 +550,7 @@ export default function AdminPage() {
                             <span
                               className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-semibold ${statusBadgeClass(b.status)}`}
                             >
-                              {b.status}
+                              {formatStatus(b.status)}
                             </span>
                           </td>
                           <td className="px-4 py-3 text-sm">
@@ -567,7 +576,7 @@ export default function AdminPage() {
                         <span
                           className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-semibold ${statusBadgeClass(b.status)}`}
                         >
-                          {b.status}
+                          {formatStatus(b.status)}
                         </span>
                       </div>
                       <p className="mt-1 text-sm text-ink-soft">
@@ -644,7 +653,7 @@ export default function AdminPage() {
                                   <span
                                     className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-semibold ${statusBadgeClass(p.status)}`}
                                   >
-                                    {p.status}
+                                    {formatStatus(p.status)}
                                   </span>
                                 </td>
                                 <td className="whitespace-nowrap px-4 py-3 text-sm text-ink-soft">
@@ -687,7 +696,7 @@ export default function AdminPage() {
                               <span
                                 className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-semibold ${statusBadgeClass(p.status)}`}
                               >
-                                {p.status}
+                                {formatStatus(p.status)}
                               </span>
                             </div>
                             <p className="mt-1 text-sm text-ink-soft">
@@ -803,64 +812,81 @@ export default function AdminPage() {
               <form onSubmit={handleSubmit} className="mt-4 grid gap-3">
                 {!editingFlight && (
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <input
-                      required
-                      placeholder="Flight number"
-                      value={form.flightNumber}
-                      onChange={(e) => setForm((f) => ({ ...f, flightNumber: e.target.value }))}
-                      className={modalInputClass}
-                    />
-                    <input
-                      required
-                      placeholder="Aircraft"
-                      value={form.aircraft}
-                      onChange={(e) => setForm((f) => ({ ...f, aircraft: e.target.value }))}
-                      className={modalInputClass}
-                    />
-                    <input
-                      required
-                      placeholder="Origin"
-                      value={form.origin}
-                      onChange={(e) => setForm((f) => ({ ...f, origin: e.target.value }))}
-                      className={modalInputClass}
-                    />
-                    <input
-                      required
-                      placeholder="Destination"
-                      value={form.destination}
-                      onChange={(e) => setForm((f) => ({ ...f, destination: e.target.value }))}
-                      className={modalInputClass}
-                    />
-                    <input
-                      required
-                      type="datetime-local"
-                      value={form.departureTime}
-                      onChange={(e) => setForm((f) => ({ ...f, departureTime: e.target.value }))}
-                      className={modalInputClass}
-                    />
-                    <input
-                      required
-                      type="datetime-local"
-                      value={form.arrivalTime}
-                      onChange={(e) => setForm((f) => ({ ...f, arrivalTime: e.target.value }))}
-                      className={modalInputClass}
-                    />
-                    <input
-                      required
-                      type="number"
-                      placeholder="Total seats"
-                      value={form.totalSeats}
-                      onChange={(e) => setForm((f) => ({ ...f, totalSeats: e.target.value }))}
-                      className={modalInputClass}
-                    />
-                    <input
-                      required
-                      type="number"
-                      placeholder="Price"
-                      value={form.price}
-                      onChange={(e) => setForm((f) => ({ ...f, price: e.target.value }))}
-                      className={modalInputClass}
-                    />
+                    <Field label="Flight number">
+                      <input
+                        required
+                        placeholder="AL120"
+                        value={form.flightNumber}
+                        onChange={(e) => setForm((f) => ({ ...f, flightNumber: e.target.value }))}
+                        className={modalInputClass}
+                      />
+                    </Field>
+                    <Field label="Aircraft">
+                      <input
+                        required
+                        placeholder="Airbus A320neo"
+                        value={form.aircraft}
+                        onChange={(e) => setForm((f) => ({ ...f, aircraft: e.target.value }))}
+                        className={modalInputClass}
+                      />
+                    </Field>
+                    <Field label="From (airport code)">
+                      <input
+                        required
+                        placeholder="CMB"
+                        value={form.origin}
+                        onChange={(e) => setForm((f) => ({ ...f, origin: e.target.value }))}
+                        className={modalInputClass}
+                      />
+                    </Field>
+                    <Field label="To (airport code)">
+                      <input
+                        required
+                        placeholder="SIN"
+                        value={form.destination}
+                        onChange={(e) => setForm((f) => ({ ...f, destination: e.target.value }))}
+                        className={modalInputClass}
+                      />
+                    </Field>
+                    <Field label="Departure">
+                      <input
+                        required
+                        type="datetime-local"
+                        value={form.departureTime}
+                        onChange={(e) => setForm((f) => ({ ...f, departureTime: e.target.value }))}
+                        className={modalInputClass}
+                      />
+                    </Field>
+                    <Field label="Arrival">
+                      <input
+                        required
+                        type="datetime-local"
+                        value={form.arrivalTime}
+                        onChange={(e) => setForm((f) => ({ ...f, arrivalTime: e.target.value }))}
+                        className={modalInputClass}
+                      />
+                    </Field>
+                    <Field label="Total seats">
+                      <input
+                        required
+                        min="1"
+                        type="number"
+                        value={form.totalSeats}
+                        onChange={(e) => setForm((f) => ({ ...f, totalSeats: e.target.value }))}
+                        className={modalInputClass}
+                      />
+                    </Field>
+                    <Field label="Price (USD)">
+                      <input
+                        required
+                        min="0"
+                        step="0.01"
+                        type="number"
+                        value={form.price}
+                        onChange={(e) => setForm((f) => ({ ...f, price: e.target.value }))}
+                        className={modalInputClass}
+                      />
+                    </Field>
                   </div>
                 )}
 
@@ -872,35 +898,44 @@ export default function AdminPage() {
                         {form.flightNumber}
                       </div>
                     </div>
-                    <input
-                      required
-                      placeholder="Aircraft"
-                      value={form.aircraft}
-                      onChange={(e) => setForm((f) => ({ ...f, aircraft: e.target.value }))}
-                      className={modalInputClass}
-                    />
-                    <input
-                      required
-                      type="datetime-local"
-                      value={form.departureTime}
-                      onChange={(e) => setForm((f) => ({ ...f, departureTime: e.target.value }))}
-                      className={modalInputClass}
-                    />
-                    <input
-                      required
-                      type="datetime-local"
-                      value={form.arrivalTime}
-                      onChange={(e) => setForm((f) => ({ ...f, arrivalTime: e.target.value }))}
-                      className={modalInputClass}
-                    />
-                    <input
-                      required
-                      type="number"
-                      placeholder="Price"
-                      value={form.price}
-                      onChange={(e) => setForm((f) => ({ ...f, price: e.target.value }))}
-                      className={modalInputClass}
-                    />
+                    <Field label="Aircraft">
+                      <input
+                        required
+                        placeholder="Airbus A320neo"
+                        value={form.aircraft}
+                        onChange={(e) => setForm((f) => ({ ...f, aircraft: e.target.value }))}
+                        className={modalInputClass}
+                      />
+                    </Field>
+                    <Field label="Departure">
+                      <input
+                        required
+                        type="datetime-local"
+                        value={form.departureTime}
+                        onChange={(e) => setForm((f) => ({ ...f, departureTime: e.target.value }))}
+                        className={modalInputClass}
+                      />
+                    </Field>
+                    <Field label="Arrival">
+                      <input
+                        required
+                        type="datetime-local"
+                        value={form.arrivalTime}
+                        onChange={(e) => setForm((f) => ({ ...f, arrivalTime: e.target.value }))}
+                        className={modalInputClass}
+                      />
+                    </Field>
+                    <Field label="Price (USD)">
+                      <input
+                        required
+                        min="0"
+                        step="0.01"
+                        type="number"
+                        value={form.price}
+                        onChange={(e) => setForm((f) => ({ ...f, price: e.target.value }))}
+                        className={modalInputClass}
+                      />
+                    </Field>
                   </div>
                 )}
 
@@ -967,11 +1002,11 @@ export default function AdminPage() {
                             <span
                               className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-semibold ${statusBadgeClass(item.status)}`}
                             >
-                              {item.status}
+                              {formatStatus(item.status)}
                             </span>
                           </div>
                           <p className="mt-1">
-                            {item.baggage_type}
+                            {formatStatus(item.baggage_type)}
                             {item.weight_kg ? ` • ${item.weight_kg} kg` : ''}
                           </p>
 
@@ -981,11 +1016,11 @@ export default function AdminPage() {
                               onChange={(e) =>
                                 setStatusDraft((d) => ({ ...d, [item.tag_id]: { ...draft, status: e.target.value } }))
                               }
-                              className="min-h-[40px] rounded-xl border border-sand-line bg-white px-2 py-1.5 text-sm outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-100"
+                              className="w-full min-w-0 min-h-[40px] rounded-xl border border-sand-line bg-white px-2 py-1.5 text-sm outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-100"
                             >
                               {BAGGAGE_STATUSES.map((s) => (
                                 <option key={s} value={s}>
-                                  {s}
+                                  {formatStatus(s)}
                                 </option>
                               ))}
                             </select>
@@ -999,7 +1034,7 @@ export default function AdminPage() {
                                   [item.tag_id]: { ...draft, currentLocation: e.target.value },
                                 }))
                               }
-                              className="min-h-[40px] rounded-xl border border-sand-line bg-white px-2 py-1.5 text-sm outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-100"
+                              className="w-full min-w-0 min-h-[40px] rounded-xl border border-sand-line bg-white px-2 py-1.5 text-sm outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-100"
                             />
                             <button
                               type="button"
@@ -1043,7 +1078,7 @@ export default function AdminPage() {
                     className={modalInputClass}
                   >
                     <option value="CHECKED">CHECKED</option>
-                    <option value="CARRY_ON">CARRY_ON</option>
+                    <option value="CARRY_ON">CARRY ON</option>
                     <option value="OVERSIZED">OVERSIZED</option>
                   </select>
                 </div>

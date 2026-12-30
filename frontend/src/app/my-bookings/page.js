@@ -7,7 +7,7 @@ import { useAuth } from 'react-oidc-context';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import { getBookings } from '@/lib/api';
-import { formatCurrency, formatFlightTime, getApiErrorMessage } from '@/lib/utils';
+import { formatCurrency, formatFlightTime, formatStatus, getApiErrorMessage } from '@/lib/utils';
 import toast from 'react-hot-toast';
 
 function statusBadgeClass(status) {
@@ -79,7 +79,7 @@ export default function MyBookingsPage() {
                     <h2 className="mt-2 font-display text-xl font-semibold text-ink">{booking.passenger_name}</h2>
                   </div>
                   <span className={`rounded-full px-3 py-1 text-xs font-semibold ${statusBadgeClass(booking.status)}`}>
-                    {booking.status}
+                    {formatStatus(booking.status)}
                   </span>
                 </div>
 

@@ -2,20 +2,20 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useParams, useSearchParams } from 'next/navigation';
+import { useParams } from 'next/navigation';
 import { CheckCircle2 } from 'lucide-react';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import LoadingSpinner from '@/components/LoadingSpinner';
-import { getBookingById, getPaymentsByBooking } from '@/lib/api';
-import { formatCurrency, formatFlightTime, getApiErrorMessage } from '@/lib/utils';
+import { getBookingById, getFlightById, getPaymentsByBooking } from '@/lib/api';
+import { formatCurrency, formatFlightTime, formatStatus, getApiErrorMessage } from '@/lib/utils';
 import toast from 'react-hot-toast';
 
 export default function ConfirmationBookingPage() {
   const params = useParams();
-  const searchParams = useSearchParams();
   const bookingId = params.bookingId;
 
   const [booking, setBooking] = useState(null);
+  const [flight, setFlight] = useState(null);
   const [payments, setPayments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -28,8 +28,12 @@ export default function ConfirmationBookingPage() {
           getPaymentsByBooking(bookingId),
         ]);
 
+        // A booking only stores the flight ID. The page still works without the times.
+        const flightResponse = await getFlightById(bookingResponse.flight_id).catch(() => null);
+
         setBooking(bookingResponse);
         setPayments(paymentResponse);
+        setFlight(flightResponse);
       } catch (fetchError) {
         const message = getApiErrorMessage(fetchError);
         setError(message);
@@ -83,15 +87,13 @@ export default function ConfirmationBookingPage() {
             </div>
           </div>
 
-          <div className="mt-6 text-sm text-ink-muted">
-            Departure: {formatFlightTime(booking?.departure_time || searchParams.get('departureTime'))}
-          </div>
+          <div className="mt-6 text-sm text-ink-muted">Departure: {formatFlightTime(flight?.departure_time)}</div>
 
           {payments.length > 0 ? (
             <div className="mt-8 rounded-2xl border border-sand-line p-5 text-left">
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-ink-muted">Payment record</p>
               <p className="mt-2 text-sm text-ink-soft">Payment ID: {payments[0].id}</p>
-              <p className="text-sm text-ink-soft">Status: {payments[0].status}</p>
+              <p className="text-sm text-ink-soft">Status: {formatStatus(payments[0].status)}</p>
             </div>
           ) : null}
 

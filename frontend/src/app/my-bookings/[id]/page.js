@@ -5,7 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import { checkInBooking, cancelBooking, getBookingBaggage, getBookingById, getNotificationsByEmail } from '@/lib/api';
-import { formatCurrency, formatFlightTime, getApiErrorMessage } from '@/lib/utils';
+import { formatCurrency, formatFlightTime, formatStatus, getApiErrorMessage } from '@/lib/utils';
 import toast from 'react-hot-toast';
 import { RefreshCcw } from 'lucide-react';
 
@@ -80,8 +80,8 @@ export default function BookingDetailsPage() {
 
     try {
       await checkInBooking(bookingId);
+      setBooking(await getBookingById(bookingId));
       toast.success('Passenger checked in');
-      router.refresh();
     } catch (actionError) {
       toast.error(getApiErrorMessage(actionError));
     } finally {
@@ -149,7 +149,7 @@ export default function BookingDetailsPage() {
               <dl className="mt-6 grid gap-4 sm:grid-cols-2">
                 <div>
                   <dt className="text-sm font-semibold text-ink">Status</dt>
-                  <dd className="mt-1 text-ink-soft">{booking?.status}</dd>
+                  <dd className="mt-1 text-ink-soft">{formatStatus(booking?.status)}</dd>
                 </div>
                 <div>
                   <dt className="text-sm font-semibold text-ink">Seat</dt>
@@ -216,11 +216,11 @@ export default function BookingDetailsPage() {
                         <span
                           className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-semibold ${baggageBadgeClass(item.status)}`}
                         >
-                          {item.status}
+                          {formatStatus(item.status)}
                         </span>
                       </div>
                       <p className="mt-1">
-                        Type: {item.baggage_type}
+                        Type: {formatStatus(item.baggage_type)}
                         {item.weight_kg ? ` • ${item.weight_kg} kg` : ''}
                       </p>
                       {item.current_location ? (
@@ -243,8 +243,8 @@ export default function BookingDetailsPage() {
                 {notifications.length > 0 ? (
                   notifications.map((item) => (
                     <div key={item.id} className="rounded-2xl bg-sand-deep p-4 text-sm text-ink-soft">
-                      <p className="font-semibold text-ink">{item.event_type || item.eventType}</p>
-                      <p>{item.body || item.message}</p>
+                      <p className="font-semibold text-ink">{item.subject || item.event_type}</p>
+                      <p className="mt-1 whitespace-pre-line">{item.body}</p>
                     </div>
                   ))
                 ) : (

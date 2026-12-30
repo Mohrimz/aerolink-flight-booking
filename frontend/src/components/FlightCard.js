@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { ArrowRight, Clock3, PlaneLanding, PlaneTakeoff, Ticket } from 'lucide-react';
-import { formatCurrency, formatFlightTime } from '@/lib/utils';
+import { formatCurrency, formatDuration, formatFlightTime } from '@/lib/utils';
 
 export default function FlightCard({ flight }) {
   const originLabel = flight.origin_city ? `${flight.origin_city} (${flight.origin})` : flight.origin;
@@ -42,7 +42,7 @@ export default function FlightCard({ flight }) {
           <span className="inline-flex items-center gap-2 font-medium text-ink">
             <Clock3 className="h-4 w-4 text-brand-600" /> Duration
           </span>
-          <span>{flight.duration_minutes} mins</span>
+          <span>{formatDuration(flight.duration_minutes)}</span>
         </div>
         <div className="flex items-center justify-between rounded-2xl bg-sand-deep px-4 py-3">
           <span className="inline-flex items-center gap-2 font-medium text-ink">

@@ -7,7 +7,7 @@ import ProtectedRoute from '@/components/ProtectedRoute';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import toast from 'react-hot-toast';
 import { getBookingById, processPayment } from '@/lib/api';
-import { formatCurrency, getApiErrorMessage } from '@/lib/utils';
+import { formatCurrency, formatStatus, getApiErrorMessage } from '@/lib/utils';
 
 // Demo cards understood by the payment service sandbox.
 const DEMO_CARDS = [
@@ -243,7 +243,7 @@ export default function PaymentBookingPage() {
               </div>
               <div>
                 <dt className="font-semibold text-ink">Booking status</dt>
-                <dd className="mt-1">{booking?.status}</dd>
+                <dd className="mt-1">{formatStatus(booking?.status)}</dd>
               </div>
             </dl>
             <div className="mt-6 rounded-2xl bg-sand-deep p-4 text-sm text-ink-muted">

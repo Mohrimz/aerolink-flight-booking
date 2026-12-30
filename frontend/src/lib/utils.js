@@ -31,6 +31,29 @@ export function formatFlightTime(value) {
 }
 
 /**
+ * Converts a number of minutes into a label such as "3h 15m".
+ */
+export function formatDuration(minutes) {
+  const total = Number(minutes);
+
+  if (!Number.isFinite(total) || total <= 0) {
+    return '-';
+  }
+
+  const hours = Math.floor(total / 60);
+  const rest = total % 60;
+
+  return [hours && `${hours}h`, rest && `${rest}m`].filter(Boolean).join(' ');
+}
+
+/**
+ * Turns a status constant such as CHECKED_IN into a label.
+ */
+export function formatStatus(value) {
+  return String(value || '').replace(/_/g, ' ');
+}
+
+/**
  * Extracts a readable error message from Axios or backend responses.
  */
 export function getApiErrorMessage(error) {
