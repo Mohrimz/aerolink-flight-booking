@@ -3,6 +3,11 @@
 
 const pool = require('../db');
 
+async function nextNotificationId() {
+  const result = await pool.query("SELECT nextval('notification_id_seq')");
+  return `NOT${String(result.rows[0].nextval).padStart(5, '0')}`;
+}
+
 /**
  * Send an email notification.
  * Delivery is simulated: the message is logged and persisted to the notifications
@@ -15,8 +20,7 @@ async function sendEmail({ to, subject, body, eventType, relatedBookingId, relat
 
   // Store in database for history
   try {
-    const countResult = await pool.query('SELECT COUNT(*) FROM notifications');
-    const notificationId = `NOT${String(parseInt(countResult.rows[0].count) + 1).padStart(5, '0')}`;
+    const notificationId = await nextNotificationId();
 
     await pool.query(
       `INSERT INTO notifications 
@@ -48,8 +52,7 @@ async function sendSMS({ to, body, eventType, payload }) {
   console.log(`[sms] to=${to} body="${body}"`);
 
   try {
-    const countResult = await pool.query('SELECT COUNT(*) FROM notifications');
-    const notificationId = `NOT${String(parseInt(countResult.rows[0].count) + 1).padStart(5, '0')}`;
+    const notificationId = await nextNotificationId();
 
     await pool.query(
       `INSERT INTO notifications 

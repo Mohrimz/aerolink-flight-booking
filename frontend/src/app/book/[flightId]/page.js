@@ -164,6 +164,12 @@ export default function BookFlightPage() {
       router.push(`/payment/${bookingId}`);
     } catch (submitError) {
       toast.error(getApiErrorMessage(submitError));
+
+      // Someone else took the seat in the meantime: show it as reserved and ask again.
+      if (submitError.response?.status === 409) {
+        setSelectedSeat('');
+        setFlightBookings(await getBookings({ flightId }).catch(() => flightBookings));
+      }
     } finally {
       setSubmitting(false);
     }

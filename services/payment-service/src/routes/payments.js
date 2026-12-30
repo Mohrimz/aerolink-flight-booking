@@ -1,5 +1,5 @@
 // payment-service/src/routes/payments.js
-// Payment processing endpoints (PCI-DSS compliant patterns)
+// Payment processing and refund endpoints
 
 const express = require('express');
 const router = express.Router();
@@ -11,20 +11,34 @@ const {
   isValidCardNumber,
   hashCardholderName,
   processPaymentWithGateway,
-  generateTransactionRef,
 } = require('../utils/paymentUtils');
+
+async function findByIdempotencyKey(key) {
+  const result = await pool.query('SELECT * FROM payments WHERE idempotency_key = $1', [key]);
+  return result.rows[0];
+}
+
+// A repeated request has to report the same outcome as the original one.
+function sendStoredResult(res, payment) {
+  console.log(`Idempotent request: returning existing payment ${payment.id}`);
+
+  if (payment.status === 'FAILED') {
+    return res.status(402).json({ error: 'Payment declined', message: payment.failure_reason });
+  }
+  return res.status(200).json({ message: 'Payment already processed (idempotent)', payment });
+}
 
 /**
  * @swagger
  * /payments:
  *   post:
- *     summary: Process a payment (PCI-DSS compliant)
+ *     summary: Process a card payment
  *     description: |
  *       Processes a payment for a booking. The card number is:
  *       1. Validated using Luhn algorithm
  *       2. Brand detected (Visa, MC, etc.)
- *       3. Only last 4 digits stored (PCI-DSS requirement)
- *       4. Sent to payment gateway (mocked)
+ *       3. Sent to the payment gateway (mocked)
+ *       4. Never stored in full: only the last 4 digits are kept
  *
  *       Test cards:
  *       - 4242 4242 4242 4242 → always succeeds
@@ -58,25 +72,8 @@ router.post('/', validatePayment, async (req, res) => {
   try {
     // ===== IDEMPOTENCY CHECK =====
     if (idempotencyKey) {
-      const existing = await pool.query('SELECT * FROM payments WHERE idempotency_key = $1', [idempotencyKey]);
-
-      if (existing.rows.length > 0) {
-        const existingPayment = existing.rows[0];
-        console.log(`Idempotent request: returning existing payment ${existingPayment.id}`);
-
-        // A repeat has to report the same outcome as the original request.
-        if (existingPayment.status === 'FAILED') {
-          return res.status(402).json({
-            error: 'Payment declined',
-            message: existingPayment.failure_reason,
-          });
-        }
-
-        return res.status(200).json({
-          message: 'Payment already processed (idempotent)',
-          payment: existingPayment,
-        });
-      }
+      const existing = await findByIdempotencyKey(idempotencyKey);
+      if (existing) return sendStoredResult(res, existing);
     }
 
     // ===== STEP 1: Validate card number (Luhn algorithm) =====
@@ -85,7 +82,7 @@ router.post('/', validatePayment, async (req, res) => {
       return res.status(400).json({ error: 'Invalid card number' });
     }
 
-    // ===== STEP 2: Extract PCI-safe data (ONLY last 4 + brand stored!) =====
+    // ===== STEP 2: Keep only what may be stored (last 4 digits and brand) =====
     const lastFour = getLastFourDigits(cardNumber);
     const cardBrand = detectCardBrand(cardNumber);
     const cardholderHash = hashCardholderName(cardHolder);
@@ -93,19 +90,22 @@ router.post('/', validatePayment, async (req, res) => {
     console.log(`Processing payment: $${amount} ${currency} on ${cardBrand} ****${lastFour}`);
 
     // ===== STEP 3: Generate payment ID =====
-    const countResult = await pool.query('SELECT COUNT(*) FROM payments');
-    const paymentId = `PAY${String(parseInt(countResult.rows[0].count) + 1).padStart(5, '0')}`;
+    const idResult = await pool.query("SELECT nextval('payment_id_seq')");
+    const paymentId = `PAY${String(idResult.rows[0].nextval).padStart(5, '0')}`;
 
     // ===== STEP 4: Send to payment gateway (mocked) =====
     const gatewayResult = await processPaymentWithGateway(cardNumber, amount);
 
-    // ===== STEP 5: Save result (NEVER full card number — PCI-DSS!) =====
+    // ===== STEP 5: Save result (never the full card number) =====
+    // Two requests with the same key can arrive together and both get past the check above.
+    // Only one of them is stored; the other finds no inserted row and reports that result.
     if (gatewayResult.success) {
       const result = await pool.query(
         `INSERT INTO payments 
          (id, booking_id, amount, currency, status, payment_method, card_last_four, card_brand, 
           card_holder_hash, transaction_reference, idempotency_key, processed_at)
          VALUES ($1, $2, $3, $4, 'COMPLETED', 'CARD', $5, $6, $7, $8, $9, NOW())
+         ON CONFLICT (idempotency_key) DO NOTHING
          RETURNING *`,
         [
           paymentId,
@@ -120,6 +120,8 @@ router.post('/', validatePayment, async (req, res) => {
         ]
       );
 
+      if (result.rows.length === 0) return sendStoredResult(res, await findByIdempotencyKey(idempotencyKey));
+
       console.log(`Payment ${paymentId} COMPLETED. Ref: ${gatewayResult.transactionRef}`);
 
       return res.status(201).json({
@@ -128,11 +130,13 @@ router.post('/', validatePayment, async (req, res) => {
       });
     } else {
       // Payment declined
-      await pool.query(
+      const result = await pool.query(
         `INSERT INTO payments 
          (id, booking_id, amount, currency, status, payment_method, card_last_four, card_brand, 
           card_holder_hash, failure_reason, idempotency_key)
-         VALUES ($1, $2, $3, $4, 'FAILED', 'CARD', $5, $6, $7, $8, $9)`,
+         VALUES ($1, $2, $3, $4, 'FAILED', 'CARD', $5, $6, $7, $8, $9)
+         ON CONFLICT (idempotency_key) DO NOTHING
+         RETURNING id`,
         [
           paymentId,
           bookingId,
@@ -145,6 +149,8 @@ router.post('/', validatePayment, async (req, res) => {
           idempotencyKey || null,
         ]
       );
+
+      if (result.rows.length === 0) return sendStoredResult(res, await findByIdempotencyKey(idempotencyKey));
 
       console.log(`Payment ${paymentId} FAILED: ${gatewayResult.error}`);
 
@@ -231,8 +237,8 @@ router.get('/', async (req, res) => {
  * @swagger
  * /payments/{id}/refund:
  *   post:
- *     summary: Refund a payment (Saga compensation)
- *     description: Issues a full or partial refund. Called when a booking is cancelled.
+ *     summary: Refund a payment
+ *     description: Issues a full or partial refund. Cancelling a booking does not refund it automatically.
  *     tags: [Payments]
  *     parameters:
  *       - in: path

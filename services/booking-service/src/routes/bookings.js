@@ -7,7 +7,6 @@ const flightClient = require('../flightClient');
 const pool = require('../db');
 const { validateBooking } = require('../validators');
 const { publishEvent } = require('../eventPublisher');
-const FLIGHT_SERVICE_URL = process.env.FLIGHT_SERVICE_URL || 'http://localhost:3001';
 
 /**
  * @swagger
@@ -53,6 +52,7 @@ const FLIGHT_SERVICE_URL = process.env.FLIGHT_SERVICE_URL || 'http://localhost:3
  *       201: { description: Booking created }
  *       400: { description: Invalid input or no seats available }
  *       404: { description: Flight not found }
+ *       409: { description: Seat already taken }
  *       500: { description: Booking failed - rolled back }
  */
 router.post('/', validateBooking, async (req, res) => {
@@ -93,8 +93,8 @@ router.post('/', validateBooking, async (req, res) => {
     // ===== SAGA STEP 3: Create booking record =====
     console.log(`Saga Step 3: Creating booking record...`);
 
-    const bookingCountResult = await pool.query('SELECT COUNT(*) FROM bookings');
-    const bookingId = `BK${String(parseInt(bookingCountResult.rows[0].count) + 1).padStart(5, '0')}`;
+    const idResult = await pool.query("SELECT nextval('booking_id_seq')");
+    const bookingId = `BK${String(idResult.rows[0].nextval).padStart(5, '0')}`;
 
     const result = await pool.query(
       `INSERT INTO bookings 
@@ -154,6 +154,11 @@ router.post('/', validateBooking, async (req, res) => {
       } catch (compErr) {
         console.error(`CRITICAL: Failed to compensate:`, compErr.message);
       }
+    }
+
+    // The database accepts each seat only once per flight, however close together the requests are
+    if (err.code === '23505' && err.constraint === 'uq_bookings_seat') {
+      return res.status(409).json({ error: `Seat ${seatNumber} is already taken`, compensated: seatReserved });
     }
 
     res.status(500).json({ error: 'Booking failed', message: err.message, compensated: seatReserved });
@@ -268,8 +273,10 @@ router.delete('/:id', async (req, res) => {
     );
 
     // Compensating action: release seat
+    let seatReleased = false;
     try {
       await flightClient.releaseSeat(booking.flight_id);
+      seatReleased = true;
       console.log(`Seat released for cancelled booking ${booking.id}`);
     } catch (err) {
       console.error(`Failed to release seat:`, err.message);
@@ -285,7 +292,7 @@ router.delete('/:id', async (req, res) => {
       flightId: booking.flight_id,
     });
 
-    res.json({ message: 'Booking cancelled successfully', bookingId: booking.id, seatReleased: true });
+    res.json({ message: 'Booking cancelled successfully', bookingId: booking.id, seatReleased });
   } catch (err) {
     res.status(500).json({ error: 'Cancellation failed', message: err.message });
   }

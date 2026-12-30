@@ -4,8 +4,8 @@
  * Exercises the running stack (docker compose up) exactly as the frontend does:
  * flight search -> booking (seat reservation saga) -> payment (idempotent) ->
  * check-in -> baggage tracking -> refund -> cancellation (seat compensation) ->
- * asynchronous notifications via RabbitMQ -> role-based access control ->
- * gateway rate limiting.
+ * simultaneous bookings and payments -> asynchronous notifications via RabbitMQ ->
+ * role-based access control -> gateway rate limiting.
  *
  * Run:  cd tests/e2e && npm test    (API_BASE defaults to http://localhost:8080/api)
  */
@@ -53,8 +53,18 @@ const passenger = {
   passengerName: 'Integration Tester',
   passengerEmail: `e2e.${RUN_ID}@example.com`,
   passengerPhone: '+94770000000',
-  seatNumber: '14C',
 };
+
+// Seats nobody has booked yet, so the suite can run repeatedly against the same database.
+async function freeSeats(flightId, howMany) {
+  const { data } = await api(`/bookings?flightId=${flightId}`);
+  const taken = new Set(data.bookings.filter((b) => b.status !== 'CANCELLED').map((b) => b.seat_number));
+  const seats = [];
+  for (let row = 1; seats.length < howMany; row += 1) {
+    seats.push(...['A', 'B', 'C', 'D', 'E', 'F'].map((letter) => `${row}${letter}`).filter((seat) => !taken.has(seat)));
+  }
+  return seats.slice(0, howMany);
+}
 
 const card = (number) => ({
   cardNumber: number,
@@ -65,6 +75,7 @@ const card = (number) => ({
 
 describe('AeroLink booking flow (via API gateway)', () => {
   let flight;
+  let seats;
   let booking;
   let payment;
 
@@ -77,16 +88,17 @@ describe('AeroLink booking flow (via API gateway)', () => {
     const { status, data } = await api('/flights');
     assert.equal(status, 200);
     assert.ok(data.count > 0, 'expected seeded flights');
-    flight = data.flights.find((f) => f.available_seats > 1);
+    flight = data.flights.find((f) => f.available_seats > 3);
     assert.ok(flight, 'expected a flight with free seats');
+    seats = await freeSeats(flight.id, 3);
   });
 
   it('creates a booking and reserves a seat (saga)', async () => {
     const { status, data } = await api('/bookings', {
       method: 'POST',
-      body: { flightId: flight.id, ...passenger },
+      body: { flightId: flight.id, ...passenger, seatNumber: seats[0] },
     });
-    assert.equal(status, 201);
+    assert.equal(status, 201, JSON.stringify(data));
     booking = data.booking;
     assert.equal(booking.status, 'CONFIRMED');
     assert.equal(Number(booking.total_amount), Number(flight.price));
@@ -102,6 +114,13 @@ describe('AeroLink booking flow (via API gateway)', () => {
       body: { flightId: 'NOT-A-FLIGHT', passengerName: 'x', passengerEmail: 'nope' },
     });
     assert.equal(status, 400);
+  });
+
+  it('answers 404 for unknown flights without opening the circuit breaker', async () => {
+    for (let i = 0; i < 3; i += 1) {
+      const { status, data } = await api('/bookings', { method: 'POST', body: { flightId: 'FL999', ...passenger } });
+      assert.equal(status, 404, JSON.stringify(data));
+    }
   });
 
   it('processes a card payment and stores only the last four digits', async () => {
@@ -124,6 +143,22 @@ describe('AeroLink booking flow (via API gateway)', () => {
     const replay = await api('/payments', { method: 'POST', body });
     assert.equal(replay.status, 200, 'replaying the same idempotency key must not charge twice');
     assert.equal(replay.data.payment.id, payment.id);
+  });
+
+  it('stores one payment when the same request is sent twice at once', async () => {
+    const body = {
+      bookingId: booking.id,
+      amount: 10,
+      currency: 'USD',
+      idempotencyKey: `e2e-double-click-${RUN_ID}`,
+      ...card('4242 4242 4242 4242'),
+    };
+    const results = await Promise.all([
+      api('/payments', { method: 'POST', body }),
+      api('/payments', { method: 'POST', body }),
+    ]);
+    assert.deepEqual(results.map((r) => r.status).sort(), [200, 201]);
+    assert.equal(results[0].data.payment.id, results[1].data.payment.id);
   });
 
   it('declines the issuer-declined test card with 402', async () => {
@@ -171,7 +206,7 @@ describe('AeroLink booking flow (via API gateway)', () => {
   it('cancels a booking and releases the seat (compensation)', async () => {
     const second = await api('/bookings', {
       method: 'POST',
-      body: { flightId: flight.id, ...passenger, seatNumber: '14D' },
+      body: { flightId: flight.id, ...passenger, seatNumber: seats[1] },
     });
     assert.equal(second.status, 201);
     const before = (await api(`/flights/${flight.id}`)).data;
@@ -182,6 +217,72 @@ describe('AeroLink booking flow (via API gateway)', () => {
 
     const after = (await api(`/flights/${flight.id}`)).data;
     assert.equal((after.flight || after).available_seats, (before.flight || before).available_seats + 1);
+  });
+
+  it('gives a seat to only one of two passengers who choose it at the same moment', async () => {
+    const before = (await api(`/flights/${flight.id}`)).data.available_seats;
+    const attempts = await Promise.all(
+      ['First Passenger', 'Second Passenger'].map((passengerName) =>
+        api('/bookings', {
+          method: 'POST',
+          body: { flightId: flight.id, ...passenger, passengerName, seatNumber: seats[2] },
+        })
+      )
+    );
+    assert.deepEqual(attempts.map((a) => a.status).sort(), [201, 409]);
+
+    const after = (await api(`/flights/${flight.id}`)).data.available_seats;
+    assert.equal(after, before - 1, 'the refused request must not keep a seat');
+  });
+
+  it('never oversells a flight when passengers book and pay at the same moment', async () => {
+    const capacity = 6;
+    const passengers = 10;
+    const departure = new Date(RUN_ID + 60 * 24 * 60 * 60 * 1000);
+    const created = await api('/flights', {
+      method: 'POST',
+      body: {
+        flightNumber: `E2E${String(RUN_ID).slice(-6)}`,
+        origin: 'CMB',
+        destination: 'DXB',
+        departureTime: departure.toISOString(),
+        arrivalTime: new Date(departure.getTime() + 4 * 60 * 60 * 1000).toISOString(),
+        totalSeats: capacity,
+        price: 100,
+      },
+    });
+    assert.equal(created.status, 201, JSON.stringify(created.data));
+    const flightId = created.data.flight.id;
+
+    try {
+      const attempts = await Promise.all(
+        Array.from({ length: passengers }, (_, i) =>
+          api('/bookings', { method: 'POST', body: { flightId, ...passenger, seatNumber: `${i + 1}A` } })
+        )
+      );
+      const booked = attempts.filter((a) => a.status === 201).map((a) => a.data.booking.id);
+      const soldOut = attempts.filter((a) => a.status === 400);
+      const other = attempts.filter((a) => a.status !== 201 && a.status !== 400).map((a) => a.data);
+      assert.deepEqual(other, [], 'every request is either booked or told the flight is full');
+      assert.equal(booked.length, capacity);
+      assert.equal(new Set(booked).size, capacity, 'booking IDs must be unique');
+      assert.equal(soldOut.length, passengers - capacity);
+
+      const payments = await Promise.all(
+        booked.slice(0, 3).map((bookingId) =>
+          api('/payments', {
+            method: 'POST',
+            body: { bookingId, amount: 100, currency: 'USD', ...card('4242 4242 4242 4242') },
+          })
+        )
+      );
+      assert.deepEqual(
+        payments.map((p) => p.status),
+        [201, 201, 201]
+      );
+    } finally {
+      await api(`/flights/${flightId}`, { method: 'DELETE' });
+    }
   });
 
   it('delivers booking notifications asynchronously via RabbitMQ', async () => {

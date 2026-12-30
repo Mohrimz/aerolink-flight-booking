@@ -27,8 +27,9 @@ No real money moves. The simulated gateway answers according to the card number:
 
 ## How it works
 
-- **No double charges.** A client can send an `idempotencyKey`. Repeating a request with the same
-  key returns the result of the first one instead of charging again.
+- **Safe to repeat.** A client can send an `idempotencyKey`. Repeating a request with the same key
+  returns the result of the first one, and a unique constraint keeps it to one stored payment even
+  when both arrive together. With a real provider the key would be passed on to it as well.
 - **Little card data is kept.** Card numbers are checked with the Luhn algorithm, then only the
   brand and last four digits are stored, with a SHA-256 hash of the cardholder's name. The full
   number, expiry date and CVV are never saved.

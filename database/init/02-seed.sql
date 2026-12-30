@@ -26,3 +26,7 @@ VALUES ('USR00001', 'admin@aerolink.com',
         '$2b$10$1OETuMb060qxUgNmeWhyFeCVHl3JlM6hKvpM.dPnZ6P2ESddlm6jC',
         'AeroLink', 'Admin', 'ADMIN', 'ACTIVE', TRUE)
 ON CONFLICT (email) DO NOTHING;
+
+-- The rows above have fixed IDs, so move the sequences past them (never backwards).
+SELECT setval('flight_id_seq', GREATEST((SELECT last_value FROM flight_id_seq), 10));
+SELECT setval('user_id_seq', GREATEST((SELECT last_value FROM user_id_seq), 1));

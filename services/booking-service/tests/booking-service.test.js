@@ -52,7 +52,7 @@ describe('POST /bookings — Saga happy path', () => {
     flightClient.getFlight.mockResolvedValueOnce(sampleFlight); // Step 1
     flightClient.bookSeat.mockResolvedValueOnce({ remainingSeats: 49 }); // Step 2
     pool.query
-      .mockResolvedValueOnce({ rows: [{ count: '0' }] }) // count for ID
+      .mockResolvedValueOnce({ rows: [{ nextval: '1' }] }) // number for the ID
       .mockResolvedValueOnce({
         // INSERT booking
         rows: [
@@ -96,7 +96,7 @@ describe('POST /bookings — Saga compensation (rollback)', () => {
   test('releases the reserved seat when the booking DB insert fails', async () => {
     flightClient.getFlight.mockResolvedValueOnce(sampleFlight); // Step 1 OK
     flightClient.bookSeat.mockResolvedValueOnce({ remainingSeats: 49 }); // Step 2 OK (seat reserved)
-    // Step 3 fails: the COUNT query throws, so booking can't be created
+    // Step 3 fails: the database is not available, so the booking can't be created
     pool.query.mockRejectedValueOnce(new Error('DB write failed'));
     flightClient.releaseSeat.mockResolvedValueOnce({ availableSeats: 50 }); // compensation
 
@@ -107,6 +107,28 @@ describe('POST /bookings — Saga compensation (rollback)', () => {
     expect(res.body.compensated).toBe(true);
     // The crucial assertion: the Saga rolled back by releasing the seat
     expect(flightClient.releaseSeat).toHaveBeenCalledWith('FL001');
+  });
+
+  test('returns 409 and releases the reservation when the seat number is already taken', async () => {
+    flightClient.getFlight.mockResolvedValueOnce(sampleFlight);
+    flightClient.bookSeat.mockResolvedValueOnce({ remainingSeats: 49 });
+    const seatTaken = Object.assign(new Error('duplicate key value violates unique constraint'), {
+      code: '23505',
+      constraint: 'uq_bookings_seat',
+    });
+    pool.query
+      .mockResolvedValueOnce({ rows: [{ nextval: '2' }] }) // number for the ID
+      .mockRejectedValueOnce(seatTaken); // INSERT booking
+    flightClient.releaseSeat.mockResolvedValueOnce({ availableSeats: 50 });
+
+    const res = await request(app)
+      .post('/bookings')
+      .send({ ...validBooking, seatNumber: '12a' });
+
+    expect(res.statusCode).toBe(409);
+    expect(res.body.error).toBe('Seat 12A is already taken');
+    expect(flightClient.releaseSeat).toHaveBeenCalledWith('FL001');
+    expect(publishEvent).not.toHaveBeenCalled();
   });
 
   test('does NOT compensate if the seat was never reserved (flight lookup fails first)', async () => {
@@ -184,6 +206,18 @@ describe('DELETE /bookings/:id — cancellation + seat release', () => {
         bookingId: 'BK00001',
       })
     );
+  });
+
+  test('still cancels but reports seatReleased: false when the seat cannot be released', async () => {
+    pool.query
+      .mockResolvedValueOnce({ rows: [{ id: 'BK00001', status: 'CONFIRMED', flight_id: 'FL001' }] }) // find
+      .mockResolvedValueOnce({}); // UPDATE cancelled
+    flightClient.releaseSeat.mockRejectedValueOnce(new Error('Flight Service unavailable'));
+
+    const res = await request(app).delete('/bookings/BK00001');
+
+    expect(res.statusCode).toBe(200);
+    expect(res.body.seatReleased).toBe(false);
   });
 
   test('returns 404 when cancelling a non-existent booking', async () => {

@@ -139,7 +139,7 @@ describe('POST /payments processing', () => {
     pool.query.mockReset();
     pool.query
       .mockResolvedValueOnce({ rows: [] }) // idempotency: none found
-      .mockResolvedValueOnce({ rows: [{ count: '0' }] }) // count for ID
+      .mockResolvedValueOnce({ rows: [{ nextval: '1' }] }) // number for the ID
       .mockResolvedValueOnce({
         // INSERT RETURNING
         rows: [
@@ -175,8 +175,8 @@ describe('POST /payments processing', () => {
     pool.query.mockReset();
     pool.query
       .mockResolvedValueOnce({ rows: [] }) // idempotency
-      .mockResolvedValueOnce({ rows: [{ count: '0' }] }) // count
-      .mockResolvedValueOnce({}); // INSERT failed payment
+      .mockResolvedValueOnce({ rows: [{ nextval: '1' }] }) // number for the ID
+      .mockResolvedValueOnce({ rows: [{ id: 'PAY00001' }] }); // INSERT failed payment
 
     const res = await request(app).post('/payments').send({
       bookingId: 'BK00001',
@@ -213,6 +213,29 @@ describe('POST /payments processing', () => {
     expect(res.statusCode).toBe(200);
     expect(res.body.message).toMatch(/idempotent/i);
   });
+
+  test('returns the stored payment when an identical request was saved first (200)', async () => {
+    pool.query.mockReset();
+    pool.query
+      .mockResolvedValueOnce({ rows: [] }) // idempotency check: nothing stored yet
+      .mockResolvedValueOnce({ rows: [{ nextval: '8' }] }) // number for the ID
+      .mockResolvedValueOnce({ rows: [] }) // INSERT: the other request got there first
+      .mockResolvedValueOnce({ rows: [{ id: 'PAY00007', status: 'COMPLETED' }] }); // its payment
+
+    const res = await request(app).post('/payments').send({
+      bookingId: 'BK00001',
+      amount: 100,
+      currency: 'USD',
+      cardNumber: '4242 4242 4242 4242',
+      cardHolder: 'Test User',
+      cardExpiry: '12/28',
+      cardCvv: '123',
+      idempotencyKey: 'double-click-0001',
+    });
+
+    expect(res.statusCode).toBe(200);
+    expect(res.body.payment.id).toBe('PAY00007');
+  }, 10000);
 
   test('repeats the decline when the original payment failed (402)', async () => {
     pool.query.mockReset();

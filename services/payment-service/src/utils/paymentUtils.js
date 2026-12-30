@@ -1,5 +1,5 @@
 // payment-service/src/utils/paymentUtils.js
-// Payment utilities: card validation and PCI-DSS-style handling of cardholder data
+// Payment utilities: card validation, data minimisation and the mocked payment gateway
 
 const crypto = require('crypto');
 const CryptoJS = require('crypto-js');
@@ -7,8 +7,7 @@ const CryptoJS = require('crypto-js');
 const ENCRYPTION_KEY = process.env.PAYMENT_ENCRYPTION_KEY || 'fallback-key-do-not-use';
 
 /**
- * Detect card brand from card number (Luhn-like prefix matching).
- * No card data is stored — only the brand.
+ * Detect card brand from the first digits of the card number.
  */
 function detectCardBrand(cardNumber) {
   const cleanNumber = cardNumber.replace(/\s/g, '');
@@ -21,7 +20,7 @@ function detectCardBrand(cardNumber) {
 }
 
 /**
- * Get last 4 digits of card (the only digit storage allowed under PCI-DSS).
+ * Get the last 4 digits, the only part of the card number that is stored.
  */
 function getLastFourDigits(cardNumber) {
   const clean = cardNumber.replace(/\s/g, '');
@@ -53,7 +52,7 @@ function isValidCardNumber(cardNumber) {
 }
 
 /**
- * Hash the cardholder name (one-way) for fraud detection without storing PII.
+ * Hash the cardholder name (one-way) so payments can be compared without storing the name.
  */
 function hashCardholderName(name) {
   return crypto.createHash('sha256').update(name.toUpperCase().trim()).digest('hex');

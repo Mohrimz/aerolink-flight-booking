@@ -46,8 +46,8 @@ router.post('/register', validateRegister, async (req, res) => {
 
     const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
 
-    const countResult = await pool.query('SELECT COUNT(*) FROM users');
-    const userId = `USR${String(parseInt(countResult.rows[0].count) + 1).padStart(5, '0')}`;
+    const idResult = await pool.query("SELECT nextval('user_id_seq')");
+    const userId = `USR${String(idResult.rows[0].nextval).padStart(5, '0')}`;
 
     const result = await pool.query(
       `INSERT INTO users (id, email, password_hash, first_name, last_name, phone, role, status)

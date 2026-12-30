@@ -47,6 +47,7 @@ const bookingSchema = Joi.object({
     }),
 
   seatNumber: Joi.string()
+    .uppercase() // 12a and 12A are the same seat
     .max(10)
     .pattern(/^[A-Z0-9]+$/i)
     .optional()

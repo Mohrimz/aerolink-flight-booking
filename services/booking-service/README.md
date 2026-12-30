@@ -33,9 +33,14 @@ A booking touches two services, so there is no single database transaction to re
 If step 3 fails, the seat from step 2 is released again and the response says `compensated: true`.
 The code is in [`src/routes/bookings.js`](src/routes/bookings.js).
 
-Calls to the flight service go through [`src/flightClient.js`](src/flightClient.js): a 5 second
-timeout, up to 3 retries, and a circuit breaker that opens when half the calls fail and tries
-again after 30 seconds.
+A unique index on flight and seat number makes sure a seat is sold once, even when two passengers
+confirm it at the same moment. The second one gets a `409` and can choose another seat. Cancelling a
+booking frees its seat.
+
+Calls to the flight service go through [`src/flightClient.js`](src/flightClient.js). Network and
+server errors are retried with growing pauses inside a 5 second limit. A circuit breaker opens when
+more than half the calls fail, so further requests are refused at once, and tries again after 30
+seconds. A 4xx answer such as "flight not found" is passed on and does not count as a failure.
 
 ## Events
 

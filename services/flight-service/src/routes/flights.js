@@ -281,8 +281,8 @@ router.post('/', async (req, res) => {
     }
 
     // Generate next ID
-    const countResult = await pool.query('SELECT COUNT(*) FROM flights');
-    const newId = `FL${String(parseInt(countResult.rows[0].count) + 1).padStart(3, '0')}`;
+    const idResult = await pool.query("SELECT nextval('flight_id_seq')");
+    const newId = `FL${String(idResult.rows[0].nextval).padStart(3, '0')}`;
 
     const result = await pool.query(
       `INSERT INTO flights (id, flight_number, origin, destination, departure_time, arrival_time, aircraft, total_seats, available_seats, price)

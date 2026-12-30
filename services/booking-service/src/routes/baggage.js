@@ -96,8 +96,8 @@ router.post('/bookings/:bookingId/baggage', validate(checkinSchema), async (req,
     }
 
     // Generate unique tag ID (real-world format: AIRLINE+FLIGHT+SEQUENCE)
-    const countResult = await pool.query('SELECT COUNT(*) FROM baggage WHERE flight_id = $1', [booking.flight_id]);
-    const sequence = String(parseInt(countResult.rows[0].count) + 1).padStart(3, '0');
+    const tagResult = await pool.query("SELECT nextval('baggage_tag_seq')");
+    const sequence = String(tagResult.rows[0].nextval).padStart(3, '0');
     const tagId = `BAG-${booking.flight_number}-${sequence}`;
 
     // Insert baggage record

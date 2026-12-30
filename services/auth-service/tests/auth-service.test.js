@@ -175,7 +175,7 @@ describe('POST /auth/register', () => {
   test('registers a new user (201) and does not return the password hash', async () => {
     pool.query
       .mockResolvedValueOnce({ rows: [] }) // no existing user
-      .mockResolvedValueOnce({ rows: [{ count: '5' }] }) // count for ID generation
+      .mockResolvedValueOnce({ rows: [{ nextval: '6' }] }) // number for the ID
       .mockResolvedValueOnce({
         // INSERT RETURNING
         rows: [

@@ -12,6 +12,15 @@
 --        -f database/init/01-schema.sql -f database/init/02-seed.sql
 -- =============================================================================
 
+-- Readable IDs such as BK00001 are numbered by sequences: two requests that arrive at the
+-- same moment never get the same number, and numbers are not reused after a delete.
+CREATE SEQUENCE IF NOT EXISTS flight_id_seq;
+CREATE SEQUENCE IF NOT EXISTS booking_id_seq;
+CREATE SEQUENCE IF NOT EXISTS baggage_tag_seq;
+CREATE SEQUENCE IF NOT EXISTS payment_id_seq;
+CREATE SEQUENCE IF NOT EXISTS user_id_seq;
+CREATE SEQUENCE IF NOT EXISTS notification_id_seq;
+
 -- ---------------------------------------------------------------- flight-service
 CREATE TABLE IF NOT EXISTS flights (
     id               VARCHAR(20)   PRIMARY KEY,                  -- FL001
@@ -59,6 +68,10 @@ CREATE TABLE IF NOT EXISTS bookings (
 
 CREATE INDEX IF NOT EXISTS idx_bookings_email  ON bookings (passenger_email);
 CREATE INDEX IF NOT EXISTS idx_bookings_flight ON bookings (flight_id);
+
+-- One passenger per seat. Cancelling a booking frees its seat again.
+CREATE UNIQUE INDEX IF NOT EXISTS uq_bookings_seat ON bookings (flight_id, seat_number)
+    WHERE status <> 'CANCELLED';
 
 CREATE TABLE IF NOT EXISTS baggage (
     tag_id           VARCHAR(40)  PRIMARY KEY,                   -- BAG-AL101-001

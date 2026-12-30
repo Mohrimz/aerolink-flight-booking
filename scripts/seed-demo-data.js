@@ -59,6 +59,12 @@ async function pay(booking, cardNumber = CARD_OK) {
 async function main() {
   const amara = { name: 'Amara Perera', email: 'amara.perera@example.com', phone: '+94771234567' };
 
+  const existing = await api(`/bookings?email=${amara.email}`);
+  if (existing.data.count > 0) {
+    console.log('The demo data is already there. For a clean start: docker compose down -v');
+    return;
+  }
+
   // Amara: checked-in trip with tracked baggage
   const dubai = await book({ flightId: 'FL002', ...amara, seat: '12C' });
   await pay(dubai);
