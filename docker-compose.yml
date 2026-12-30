@@ -1,114 +1,100 @@
 # docker-compose.yml
-# AeroLink — Complete System Orchestration
-# Single command to start the entire distributed system
+# Runs the complete AeroLink platform locally: PostgreSQL, RabbitMQ, the five
+# Node.js microservices, the Nginx API gateway and the Next.js frontend.
+#
+#   cp .env.example .env      # optional - defaults below work out of the box
+#   docker compose up --build
+#
+# The defaults are for local development only. In AWS the same images run on
+# ECS Fargate with values supplied through the task definitions (infra/aws/ecs-tasks).
 
-# ============================================================
-# NETWORKS
-# ============================================================
+x-db-env: &db-env
+  DB_HOST: postgres
+  DB_PORT: 5432
+  DB_NAME: ${POSTGRES_DB:-aerolink_db}
+  DB_USER: ${POSTGRES_USER:-aerolink}
+  DB_PASSWORD: ${POSTGRES_PASSWORD:-aerolink_dev_password}
+
 networks:
-  aerolink-network:
-    name: aerolink-network
-    driver: bridge
-    labels:
-      - "com.docker.compose.network=aerolink-network"
+  aerolink:
 
-# ============================================================
-# VOLUMES (persistent storage)
-# ============================================================
 volumes:
-  aerolink-pg-data:
-    name: aerolink-pg-data
-    external: true  # Use existing volume (preserves your data!)
+  pg-data:
 
-# ============================================================
-# SERVICES
-# ============================================================
 services:
 
-  # ===== PostgreSQL Database =====
+  # ===== PostgreSQL =====
   postgres:
     image: postgres:15-alpine
-    container_name: aerolink-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_USER: aerolink
-      POSTGRES_PASSWORD: aerolink_dev_password
-      POSTGRES_DB: aerolink_db
+      POSTGRES_USER: ${POSTGRES_USER:-aerolink}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-aerolink_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-aerolink_db}
     ports:
-      - "5432:5432"
+      - "${POSTGRES_PORT:-5432}:5432"
     volumes:
-      - aerolink-pg-data:/var/lib/postgresql/data
+      - pg-data:/var/lib/postgresql/data
+      - ./database/init:/docker-entrypoint-initdb.d:ro   # schema + seed on first start
     networks:
-      - aerolink-network
+      - aerolink
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U aerolink -d aerolink_db"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 10s
       timeout: 5s
       retries: 5
 
-  # ===== RabbitMQ Message Broker =====
+  # ===== RabbitMQ (management UI on http://localhost:15672) =====
   rabbitmq:
     image: rabbitmq:3-management-alpine
-    container_name: aerolink-rabbitmq
     restart: unless-stopped
     environment:
-      RABBITMQ_DEFAULT_USER: aerolink
-      RABBITMQ_DEFAULT_PASS: rabbit_dev_password
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-aerolink}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-rabbit_dev_password}
     ports:
-      - "5672:5672"      # AMQP
-      - "15672:15672"    # Management UI
+      - "5672:5672"
+      - "15672:15672"
     networks:
-      - aerolink-network
+      - aerolink
     healthcheck:
-      test: ["CMD", "rabbitmqctl", "status"]
-      interval: 30s
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 15s
       timeout: 10s
       retries: 5
 
   # ===== Flight Service =====
   flight-service:
-    image: aerolink-flight-service:1.0
-    container_name: flight-service
+    build: ./services/flight-service
+    image: aerolink/flight-service
     restart: unless-stopped
     environment:
+      <<: *db-env
       PORT: 3001
-      DB_HOST: aerolink-postgres
-      DB_PORT: 5432
-      DB_NAME: aerolink_db
-      DB_USER: aerolink
-      DB_PASSWORD: aerolink_dev_password
     ports:
       - "3001:3001"
     networks:
-      - aerolink-network
+      aerolink:
+        aliases: [flight-service.aerolink.local]
     depends_on:
       postgres:
         condition: service_healthy
-    healthcheck:
-      test: ["CMD", "node", "-e", "require('http').get('http://localhost:3001/health', (r) => process.exit(r.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1))"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
 
   # ===== Booking Service =====
   booking-service:
-    image: aerolink-booking-service:1.0
-    container_name: booking-service
+    build: ./services/booking-service
+    image: aerolink/booking-service
     restart: unless-stopped
     environment:
+      <<: *db-env
       PORT: 3002
-      DB_HOST: aerolink-postgres
-      DB_PORT: 5432
-      DB_NAME: aerolink_db
-      DB_USER: aerolink
-      DB_PASSWORD: aerolink_dev_password
       FLIGHT_SERVICE_URL: http://flight-service:3001
       PAYMENT_SERVICE_URL: http://payment-service:3003
-      RABBITMQ_URL: amqp://aerolink:rabbit_dev_password@aerolink-rabbitmq:5672
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-aerolink}:${RABBITMQ_PASSWORD:-rabbit_dev_password}@rabbitmq:5672
     ports:
       - "3002:3002"
     networks:
-      - aerolink-network
+      aerolink:
+        aliases: [booking-service.aerolink.local]
     depends_on:
       postgres:
         condition: service_healthy
@@ -116,116 +102,101 @@ services:
         condition: service_healthy
       flight-service:
         condition: service_started
-    healthcheck:
-      test: ["CMD", "node", "-e", "require('http').get('http://localhost:3002/health', (r) => process.exit(r.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1))"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
 
   # ===== Payment Service =====
   payment-service:
-    image: aerolink-payment-service:1.0
-    container_name: payment-service
+    build: ./services/payment-service
+    image: aerolink/payment-service
     restart: unless-stopped
     environment:
+      <<: *db-env
       PORT: 3003
-      DB_HOST: aerolink-postgres
-      DB_PORT: 5432
-      DB_NAME: aerolink_db
-      DB_USER: aerolink
-      DB_PASSWORD: aerolink_dev_password
-      PAYMENT_ENCRYPTION_KEY: dev-only-payment-key-change-me
+      PAYMENT_ENCRYPTION_KEY: ${PAYMENT_ENCRYPTION_KEY:-dev-only-payment-key-change-me}
       AUTH_SERVICE_URL: http://auth-service:3004
     ports:
       - "3003:3003"
     networks:
-      - aerolink-network
+      aerolink:
+        aliases: [payment-service.aerolink.local]
     depends_on:
       postgres:
         condition: service_healthy
-    healthcheck:
-      test: ["CMD", "node", "-e", "require('http').get('http://localhost:3003/health', (r) => process.exit(r.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1))"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
 
   # ===== Auth Service =====
   auth-service:
-    image: aerolink-auth-service:1.0
-    container_name: auth-service
+    build: ./services/auth-service
+    image: aerolink/auth-service
     restart: unless-stopped
     environment:
+      <<: *db-env
       PORT: 3004
-      DB_HOST: aerolink-postgres
-      DB_PORT: 5432
-      DB_NAME: aerolink_db
-      DB_USER: aerolink
-      DB_PASSWORD: aerolink_dev_password
-      JWT_SECRET: dev-only-jwt-secret-change-me
+      JWT_SECRET: ${JWT_SECRET:-dev-only-jwt-secret-change-me}
       JWT_EXPIRY: 15m
       REFRESH_TOKEN_EXPIRY: 7d
       BCRYPT_ROUNDS: 10
     ports:
       - "3004:3004"
     networks:
-      - aerolink-network
+      aerolink:
+        aliases: [auth-service.aerolink.local]
     depends_on:
       postgres:
         condition: service_healthy
-    healthcheck:
-      test: ["CMD", "node", "-e", "require('http').get('http://localhost:3004/health', (r) => process.exit(r.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1))"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
 
   # ===== Notification Service =====
   notification-service:
-    image: aerolink-notification-service:1.0
-    container_name: notification-service
+    build: ./services/notification-service
+    image: aerolink/notification-service
     restart: unless-stopped
     environment:
+      <<: *db-env
       PORT: 3005
-      DB_HOST: aerolink-postgres
-      DB_PORT: 5432
-      DB_NAME: aerolink_db
-      DB_USER: aerolink
-      DB_PASSWORD: aerolink_dev_password
-      RABBITMQ_URL: amqp://aerolink:rabbit_dev_password@aerolink-rabbitmq:5672
+      RABBITMQ_URL: amqp://${RABBITMQ_USER:-aerolink}:${RABBITMQ_PASSWORD:-rabbit_dev_password}@rabbitmq:5672
     ports:
       - "3005:3005"
     networks:
-      - aerolink-network
+      aerolink:
+        aliases: [notification-service.aerolink.local]
     depends_on:
       postgres:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
-    healthcheck:
-      test: ["CMD", "node", "-e", "require('http').get('http://localhost:3005/health', (r) => process.exit(r.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1))"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
 
-  # ===== API Gateway (Nginx) =====
+  # ===== API Gateway (Nginx) - http://localhost:8080 =====
   api-gateway:
-    build:
-      context: ./api-gateway
-      dockerfile: Dockerfile
-    image: aerolink-api-gateway:1.0
-    container_name: api-gateway
+    build: ./api-gateway
+    image: aerolink/api-gateway
     restart: unless-stopped
+    environment:
+      NGINX_RESOLVER: 127.0.0.11   # Docker's embedded DNS
+      API_RATE_LIMIT: ${API_RATE_LIMIT:-100r/m}
     ports:
-      - "8080:80"
+      - "${API_GATEWAY_PORT:-8080}:80"
     networks:
-      - aerolink-network
+      - aerolink
     depends_on:
       - flight-service
       - booking-service
       - payment-service
       - auth-service
       - notification-service
-    healthcheck:
-      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost/health"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
+
+  # ===== Frontend (Next.js) - http://localhost:3000 =====
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        API_GATEWAY_URL: http://api-gateway
+        NEXT_PUBLIC_COGNITO_REGION: ${NEXT_PUBLIC_COGNITO_REGION:-eu-north-1}
+        NEXT_PUBLIC_COGNITO_USER_POOL_ID: ${NEXT_PUBLIC_COGNITO_USER_POOL_ID:-}
+        NEXT_PUBLIC_COGNITO_CLIENT_ID: ${NEXT_PUBLIC_COGNITO_CLIENT_ID:-}
+        NEXT_PUBLIC_COGNITO_DOMAIN: ${NEXT_PUBLIC_COGNITO_DOMAIN:-}
+    image: aerolink/frontend
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_PORT:-3000}:3000"
+    networks:
+      - aerolink
+    depends_on:
+      - api-gateway

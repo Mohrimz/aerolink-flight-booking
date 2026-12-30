@@ -1,51 +1,40 @@
 # Dependencies
 node_modules/
-npm-debug.log
-yarn-error.log
+
+# Build output
+.next/
+out/
+dist/
+build/
+coverage/
+.nyc_output/
+infra/aws/lambda-report/*.zip
+
+# Environment files: only the *.example templates (and the non-secret
+# frontend/.env.production used by the Amplify build) are committed
+.env
+.env.*
+!.env.example
+!frontend/.env.production
+
+# Secrets and keys
+*.pem
+*.key
+/aws/
 
 # Logs
 *.log
+npm-debug.log*
+yarn-error.log*
 
-# Python
-__pycache__/
-*.pyc
-*.pyo
-env/
-venv/
-
-# Databases
-*.db
-*.sqlite
-*.sqlite3
-
-# Build outputs
-dist/
-build/
-.next/
-out/
-
-# Environment variables
-# Committed .env / .env.production ARE allowed (the Amplify build reads them).
-# Local overrides and anything *.local stay out of git.
-.env.local
-.env.*.local
-
-# Secrets / keys — NEVER commit (these would leak if the repo is pushed to GitHub)
-*.pem
-/aws/
-
-# IDE
+# Editors / OS
 .vscode/
 .idea/
 *.swp
 *.swo
 *~
 .DS_Store
+Thumbs.db
 
-# Testing
-coverage/
-.nyc_output/
-
-# Docker
+# Local overrides
 docker-compose.override.yml
-.dockerignore

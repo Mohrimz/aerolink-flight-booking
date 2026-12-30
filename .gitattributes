@@ -1,0 +1,3 @@
+# Keep Unix line endings so the files work inside Linux containers on every platform
+* text=auto eol=lf
+*.png binary

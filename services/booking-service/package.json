@@ -31,7 +31,8 @@
     "test": "tests"
   },
   "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "type": "commonjs"
+  "author": "Mohomed Rimzan",
+  "license": "MIT",
+  "type": "commonjs",
+  "private": true
 }

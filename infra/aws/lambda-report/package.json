@@ -1,15 +1,10 @@
 {
   "name": "lambda-report",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "type": "commonjs",
+  "private": true,
+  "description": "AWS Lambda function that summarises flights, bookings and revenue from PostgreSQL",
+  "main": "index.mjs",
+  "license": "MIT",
   "dependencies": {
     "pg": "^8.21.0"
   }

@@ -1,17 +1,16 @@
 # flight-service/Dockerfile
-# Simple, fast build — copies pre-installed node_modules from local
-
 FROM node:20-alpine
 
 WORKDIR /app
 
-# Create non-root user for security
+# Run as an unprivileged user
 RUN addgroup -g 1001 -S nodejs && \
     adduser -S nodejs -u 1001
 
-# Copy everything we need (node_modules included from local)
-COPY --chown=nodejs:nodejs package*.json ./
-COPY --chown=nodejs:nodejs node_modules ./node_modules
+# Install production dependencies first so this layer is cached between builds
+COPY package*.json ./
+RUN npm ci --omit=dev && npm cache clean --force
+
 COPY --chown=nodejs:nodejs ./src ./src
 
 USER nodejs

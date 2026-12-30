@@ -28,7 +28,7 @@ export const handler = async () => {
       totalRevenue: parseFloat(revenue.rows[0].total),
     };
 
-    console.log('📊 AeroLink Daily Summary:', JSON.stringify(summary, null, 2));
+    console.log('AeroLink Daily Summary:', JSON.stringify(summary, null, 2));
 
     return { statusCode: 200, body: JSON.stringify(summary) };
   } catch (err) {

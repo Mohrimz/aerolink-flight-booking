@@ -1,14 +1,16 @@
 # payment-service/Dockerfile
-
 FROM node:20-alpine
 
 WORKDIR /app
 
+# Run as an unprivileged user
 RUN addgroup -g 1001 -S nodejs && \
     adduser -S nodejs -u 1001
 
-COPY --chown=nodejs:nodejs package*.json ./
-COPY --chown=nodejs:nodejs node_modules ./node_modules
+# Install production dependencies first so this layer is cached between builds
+COPY package*.json ./
+RUN npm ci --omit=dev && npm cache clean --force
+
 COPY --chown=nodejs:nodejs ./src ./src
 
 USER nodejs
