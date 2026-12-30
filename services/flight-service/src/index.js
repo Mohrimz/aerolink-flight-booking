@@ -37,7 +37,7 @@ const swaggerDocs = swaggerJsdoc(swaggerOptions);
 app.use('/api-docs', swaggerUi.serve, (req, res, next) => {
   const dynamicSpec = {
     ...swaggerDocs,
-    servers: [{ url: `${req.protocol}://${req.get('host')}` }],
+    servers: [{ url: `${req.protocol}://${req.get('host')}${req.get('x-forwarded-prefix') || ''}` }],
   };
   swaggerUi.setup(dynamicSpec)(req, res, next);
 });
