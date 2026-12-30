@@ -79,7 +79,7 @@ export default function AdminPage() {
   const [flights, setFlights] = useState([]);
   const [bookings, setBookings] = useState([]);
   const [payments, setPayments] = useState([]);
-  const [users, setUsers] = useState([]);
+  const [users, setUsers] = useState([]); // null when the list is not available
   const [activeTab, setActiveTab] = useState('overview');
 
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -129,7 +129,7 @@ export default function AdminPage() {
       else setPayments([]);
 
       if (usersRes.status === 'fulfilled') setUsers(usersRes.value || []);
-      else setUsers([]);
+      else setUsers(null);
     } catch (fetchError) {
       const message = getApiErrorMessage(fetchError);
       setError(message);
@@ -146,12 +146,13 @@ export default function AdminPage() {
   const stats = useMemo(() => {
     const flightsCount = flights.length;
     const bookingsCount = bookings.length;
-    const usersCount = users.length;
-    const revenue = bookings
-      .filter((b) => ['CONFIRMED', 'CHECKED_IN'].includes(b.status))
-      .reduce((s, b) => s + Number(b.total_amount || 0), 0);
+    const usersCount = users ? users.length : '–';
+    // Money actually received: completed payments minus refunds
+    const revenue = payments
+      .filter((p) => p.status !== 'FAILED')
+      .reduce((sum, p) => sum + Number(p.amount || 0) - Number(p.refunded_amount || 0), 0);
     return { flightsCount, bookingsCount, usersCount, revenue };
-  }, [flights, bookings, users]);
+  }, [flights, bookings, payments, users]);
 
   const openCreateModal = () => {
     setEditingFlight(null);
@@ -728,9 +729,10 @@ export default function AdminPage() {
             {activeTab === 'users' && (
               <div>
                 <h2 className="font-display text-lg font-semibold text-ink">Users</h2>
-                {users.length === 0 ? (
+                {!users ? (
                   <div className="mt-4 rounded-2xl border border-sand-line bg-white p-6 text-ink-soft">
-                    The users endpoint may require extra admin permissions. No users returned.
+                    This list comes from the auth service, which only accepts its own sign-in tokens, so it is not
+                    available in this session.
                   </div>
                 ) : (
                   <>

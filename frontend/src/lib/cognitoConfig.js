@@ -14,3 +14,6 @@ export const cognitoConfig = {
 
 // False until the user pool and app client IDs are provided (see .env.example).
 export const isCognitoConfigured = Boolean(userPoolId && cognitoConfig.clientId);
+
+// Local runs without Cognito can offer a demo passenger and a demo administrator instead.
+export const isDemoSignIn = !isCognitoConfigured && process.env.NEXT_PUBLIC_DEMO_SIGN_IN === 'true';

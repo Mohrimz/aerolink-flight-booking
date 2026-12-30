@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Menu, PlaneTakeoff, X, LogOut, LayoutDashboard, Ticket, Plane } from 'lucide-react';
 import { useAuth } from 'react-oidc-context';
-import { cognitoConfig } from '@/lib/cognitoConfig';
+import { cognitoConfig, isDemoSignIn } from '@/lib/cognitoConfig';
 
 export default function Navbar() {
   const pathname = usePathname();
@@ -33,6 +33,7 @@ export default function Navbar() {
   const handleLogout = () => {
     const logoutUri = window.location.origin;
     auth.removeUser();
+    if (isDemoSignIn) return; // no Cognito session to end; the page returns to sign-in by itself
     window.location.href = `${cognitoConfig.domain}/logout?client_id=${cognitoConfig.clientId}&logout_uri=${encodeURIComponent(logoutUri)}`;
   };
 

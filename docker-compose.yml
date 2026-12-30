@@ -192,6 +192,8 @@ services:
         NEXT_PUBLIC_COGNITO_USER_POOL_ID: ${NEXT_PUBLIC_COGNITO_USER_POOL_ID:-}
         NEXT_PUBLIC_COGNITO_CLIENT_ID: ${NEXT_PUBLIC_COGNITO_CLIENT_ID:-}
         NEXT_PUBLIC_COGNITO_DOMAIN: ${NEXT_PUBLIC_COGNITO_DOMAIN:-}
+        # Offers a demo passenger and administrator until a Cognito user pool is set
+        NEXT_PUBLIC_DEMO_SIGN_IN: ${NEXT_PUBLIC_DEMO_SIGN_IN:-true}
     image: aerolink/frontend
     restart: unless-stopped
     ports:

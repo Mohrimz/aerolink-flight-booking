@@ -1,7 +1,8 @@
 'use client';
 
 import { AuthProvider } from 'react-oidc-context';
-import { cognitoConfig } from '@/lib/cognitoConfig';
+import DemoAuthProvider from '@/components/DemoAuthProvider';
+import { cognitoConfig, isDemoSignIn } from '@/lib/cognitoConfig';
 
 const oidcConfig = {
   authority: cognitoConfig.authority,
@@ -12,5 +13,6 @@ const oidcConfig = {
 };
 
 export default function CognitoProvider({ children }) {
+  if (isDemoSignIn) return <DemoAuthProvider>{children}</DemoAuthProvider>;
   return <AuthProvider {...oidcConfig}>{children}</AuthProvider>;
 }
