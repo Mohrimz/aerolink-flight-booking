@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * rbac-test.js — RBAC enforcement evidence for AeroLink
+ * rbac-check.js: end-to-end RBAC verification for AeroLink
  * ----------------------------------------------------------------------------
- * Proves the backend RESTRICTS an admin-only endpoint by role:
+ * Verifies that the backend restricts an admin-only endpoint by role:
  *   - A CUSTOMER token hitting an ADMIN endpoint  -> 403 Forbidden  (DENIED)
  *   - An ADMIN token hitting the SAME endpoint     -> 200 OK         (ALLOWED)
  *
@@ -10,18 +10,17 @@
  * by requireAuth + requireRole('ADMIN') in the auth service.
  *
  * Requirements: Node 18+ (uses the built-in global fetch). No dependencies.
- * Run:          AEROLINK_ADMIN_PASSWORD=<admin-password> node rbac-test.js
- * The backend (ALB / Fargate) must be running.
+ * Run:          AEROLINK_ADMIN_PASSWORD=<admin-password> node tests/e2e/rbac-check.js
+ * Target:       AEROLINK_API (defaults to the local gateway, http://localhost:8080)
  * ----------------------------------------------------------------------------
  */
 
-// ============================ EDIT THESE ============================
-const BASE_URL = process.env.AEROLINK_API ||
-  'http://<ALB_DNS_NAME>';
+// ========================== CONFIGURATION ===========================
+const BASE_URL = process.env.AEROLINK_API || 'http://localhost:8080';
 
 // Admin account (server-side ADMIN role).
 // The password is read from an env var so it is NOT committed to the repo:
-//   AEROLINK_ADMIN_PASSWORD=yourpassword node rbac-test.js
+//   AEROLINK_ADMIN_PASSWORD=yourpassword node tests/e2e/rbac-check.js
 const ADMIN = {
   email: process.env.AEROLINK_ADMIN_EMAIL || 'admin@aerolink.com',
   password: process.env.AEROLINK_ADMIN_PASSWORD || '',
@@ -35,7 +34,7 @@ const CUSTOMER = {
   password: process.env.AEROLINK_CUSTOMER_PASSWORD || 'CustomerPass123',
 };
 
-// The admin-only endpoint used as the RBAC proof.
+// The admin-only endpoint used for the check.
 const ADMIN_ENDPOINT = { method: 'GET', path: '/api/users' };
 // ====================================================================
 
@@ -49,11 +48,17 @@ const RESET = '\x1b[0m';
 async function api(path, { method = 'GET', token, body } = {}) {
   const headers = { 'Content-Type': 'application/json' };
   if (token) headers.Authorization = `Bearer ${token}`;
-  const res = await fetch(`${BASE_URL}${path}`, {
-    method,
-    headers,
-    body: body ? JSON.stringify(body) : undefined,
-  });
+  let res;
+  // Sign-in is limited to 5 requests a minute per IP, so wait instead of failing.
+  for (let attempt = 0; attempt < 12; attempt += 1) {
+    res = await fetch(`${BASE_URL}${path}`, {
+      method,
+      headers,
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    if (res.status !== 429) break;
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+  }
   let json = null;
   try { json = await res.json(); } catch { /* no body */ }
   return { status: res.status, json };
@@ -92,7 +97,7 @@ async function main() {
   console.log(`${DIM}Admin endpoint under test: ${ADMIN_ENDPOINT.method} ${ADMIN_ENDPOINT.path}${RESET}\n`);
 
   if (!ADMIN.password) {
-    console.error(`${RED}Missing admin password.${RESET} Run:  ${BOLD}AEROLINK_ADMIN_PASSWORD=<password> node rbac-test.js${RESET}`);
+    console.error(`${RED}Missing admin password.${RESET} Run:  ${BOLD}AEROLINK_ADMIN_PASSWORD=<password> node tests/e2e/rbac-check.js${RESET}`);
     process.exit(2);
   }
 
@@ -129,7 +134,7 @@ async function main() {
     ? 'access correctly ALLOWED for ADMIN'
     : allowed.status >= 500
       ? `ADMIN was authorized (not 401/403) but the endpoint returned a server error ${allowed.status} ` +
-        `(${allowed.json?.message || allowed.json?.error || 'unknown'}) — this is a backend bug, not an RBAC failure`
+        `(${allowed.json?.message || allowed.json?.error || 'unknown'}): a backend bug, not an RBAC failure`
       : `ADMIN was unexpectedly blocked (${allowed.status})`;
   console.log(line(allowedOk, adminMsg));
 

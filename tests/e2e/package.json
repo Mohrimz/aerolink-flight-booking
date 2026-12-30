@@ -1,13 +1,13 @@
 {
-  "name": "aerolink-integration-tests",
+  "name": "aerolink-e2e-tests",
   "version": "1.0.0",
-  "description": "Integration tests for Aerolink microservices",
-  "main": "booking-flow.test.js",
+  "private": true,
+  "description": "End-to-end tests for the AeroLink platform (run against the API gateway)",
   "scripts": {
-    "test": "node booking-flow.test.js",
-    "test:booking-flow": "node booking-flow.test.js"
+    "test": "node --test",
+    "rbac": "node rbac-check.js"
   },
-  "dependencies": {
-    "axios": "^1.4.0"
+  "engines": {
+    "node": ">=18"
   }
 }

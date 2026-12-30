@@ -1,9 +1,13 @@
 // load-test.js
-// AeroLink — LOAD TEST (Task 6: Performance Testing)
-// Simulates sustained, realistic traffic against the Fargate ALB.
+// AeroLink: load test
+// Simulates sustained, realistic traffic against the API gateway (ALB in AWS).
 // Measures latency, throughput, and error rates under normal expected load.
 //
-// Run:  k6 run load-test.js
+// The gateway allows 100 requests a minute per IP by default, so raise the limit
+// for the run, otherwise the test only measures the rate limiter:
+//
+//   API_RATE_LIMIT=6000r/m docker compose up -d api-gateway
+//   k6 run -e BASE_URL=http://localhost:8080 tests/load/load-test.js
 
 import http from 'k6/http';
 import { check, sleep, group } from 'k6';
@@ -14,7 +18,7 @@ const errorRate = new Rate('errors');
 const flightListLatency = new Trend('flight_list_latency', true);
 
 // ---- Configuration ----
-const BASE_URL = 'http://<ALB_DNS_NAME>';
+const BASE_URL = __ENV.BASE_URL || 'http://localhost:8080';
 
 // ---- Load profile: ramp up, hold, ramp down ----
 export const options = {
