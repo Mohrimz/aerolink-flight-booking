@@ -15,8 +15,8 @@ app.use(cors());
 app.use(express.json());
 
 // ===== SWAGGER SETUP =====
-// Dynamic server URL — auto-detects from the request, so it works both
-// locally (localhost:3001) and on AWS (51.21.156.116:3001)
+// Dynamic server URL: detected from the incoming request so the docs work
+// both locally and behind the load balancer
 const swaggerOptions = {
   definition: {
     openapi: '3.0.0',
@@ -42,7 +42,7 @@ app.use('/api-docs', swaggerUi.serve, (req, res, next) => {
   swaggerUi.setup(dynamicSpec)(req, res, next);
 });
 
-// ===== Health Check (for monitoring - Task 7) =====
+// ===== Health Check (Docker / ECS / ALB) =====
 app.get('/health', (req, res) => {
   res.json({
     status: 'OK',
@@ -83,17 +83,11 @@ app.use((req, res) => {
 });
 
 // ===== START SERVER =====
-app.listen(PORT, () => {
-  console.log('✈️  ===========================================');
-  console.log(`✈️  Flight Service running on port ${PORT}`);
-  console.log(`📚 API Docs: http://localhost:${PORT}/api-docs`);
-  console.log(`❤️  Health:   http://localhost:${PORT}/health`);
-  console.log('✈️  ===========================================');
-});
-
 if (require.main === module) {
   app.listen(PORT, () => {
-    console.log('✈️  Flight Service running on port ' + PORT);
+    console.log(`Flight Service running on port ${PORT}`);
+    console.log(`API Docs: http://localhost:${PORT}/api-docs`);
+    console.log(`Health: http://localhost:${PORT}/health`);
   });
 }
 

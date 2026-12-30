@@ -56,7 +56,7 @@ router.post('/register', validateRegister, async (req, res) => {
       [userId, email.toLowerCase(), passwordHash, firstName, lastName, phone || null]
     );
     
-    console.log(`✅ New user registered: ${email} (${userId})`);
+    console.log(`New user registered: ${email} (${userId})`);
     
     res.status(201).json({
       message: 'User registered successfully',
@@ -83,7 +83,7 @@ router.post('/register', validateRegister, async (req, res) => {
  *             required: [email, password]
  *             properties:
  *               email: { type: string, example: admin@aerolink.com }
- *               password: { type: string, example: admin123 }
+ *               password: { type: string, example: AdminPass123 }
  *     responses:
  *       200: { description: Login successful, tokens issued }
  *       401: { description: Invalid credentials }
@@ -98,7 +98,7 @@ router.post('/login', validateLogin, async (req, res) => {
     );
     
     if (result.rows.length === 0) {
-      console.log(`🚫 Failed login: ${email} (user not found)`);
+      console.log(`Failed login: ${email} (user not found)`);
       return res.status(401).json({ error: 'Invalid credentials' });
     }
     
@@ -106,7 +106,7 @@ router.post('/login', validateLogin, async (req, res) => {
     
     const validPassword = await bcrypt.compare(password, user.password_hash);
     if (!validPassword) {
-      console.log(`🚫 Failed login: ${email} (wrong password)`);
+      console.log(`Failed login: ${email} (wrong password)`);
       return res.status(401).json({ error: 'Invalid credentials' });
     }
     
@@ -121,7 +121,7 @@ router.post('/login', validateLogin, async (req, res) => {
     
     await pool.query('UPDATE users SET last_login_at = NOW() WHERE id = $1', [user.id]);
     
-    console.log(`✅ User logged in: ${email} (${user.role})`);
+    console.log(`User logged in: ${email} (${user.role})`);
     
     res.json({
       message: 'Login successful',
@@ -184,7 +184,7 @@ router.post('/refresh', validateRefresh, async (req, res) => {
       role: tokenData.role
     });
     
-    console.log(`🔄 Token refreshed for ${tokenData.email}`);
+    console.log(`Token refreshed for ${tokenData.email}`);
     res.json({ accessToken: newAccessToken, expiresIn: process.env.JWT_EXPIRY || '15m' });
   } catch (err) {
     res.status(500).json({ error: 'Token refresh failed', message: err.message });
@@ -220,7 +220,7 @@ router.post('/logout', requireAuth, async (req, res) => {
       );
     }
     
-    console.log(`👋 User logged out: ${req.user.email}`);
+    console.log(`User logged out: ${req.user.email}`);
     res.json({ message: 'Logged out successfully' });
   } catch (err) {
     res.status(500).json({ error: 'Logout failed', message: err.message });

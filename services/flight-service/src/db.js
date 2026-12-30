@@ -4,8 +4,8 @@
 const { Pool } = require('pg');
 require('dotenv').config();
 
-// Connection pool — manages multiple connections efficiently
-// This is important for Task 5 (Fault Tolerance) and Task 6 (Performance)
+// Connection pool: bounded size and timeouts keep the service responsive under
+// load and fail fast when the database is unavailable
 const pool = new Pool({
   host: process.env.DB_HOST || 'localhost',
   port: process.env.DB_PORT || 5432,
@@ -20,16 +20,16 @@ const pool = new Pool({
 
 // Log connection errors
 pool.on('error', (err) => {
-  console.error('💀 Unexpected database pool error:', err);
+  console.error('Unexpected database pool error:', err);
 });
 
 // Test the connection on startup
 pool.query('SELECT NOW()')
   .then(result => {
-    console.log('✅ Connected to PostgreSQL at', result.rows[0].now);
+    console.log('Connected to PostgreSQL at', result.rows[0].now);
   })
   .catch(err => {
-    console.error('❌ Failed to connect to PostgreSQL:', err.message);
+    console.error('Failed to connect to PostgreSQL:', err.message);
   });
 
 module.exports = pool;

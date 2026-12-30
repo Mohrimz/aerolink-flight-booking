@@ -47,10 +47,10 @@ const {
  *               cardCvv: { type: string, example: "123" }
  *               idempotencyKey: { type: string, example: "unique-key-12345" }
  *     responses:
+ *       200: { description: Repeated idempotency key, the original payment is returned }
  *       201: { description: Payment successful }
  *       400: { description: Invalid card / validation failed }
  *       402: { description: Payment declined }
- *       409: { description: Duplicate idempotency key (already processed) }
  */
 router.post('/', validatePayment, async (req, res) => {
   const { bookingId, amount, currency, cardNumber, cardHolder, idempotencyKey } = req.body;
@@ -65,7 +65,16 @@ router.post('/', validatePayment, async (req, res) => {
       
       if (existing.rows.length > 0) {
         const existingPayment = existing.rows[0];
-        console.log(`🔁 Idempotent request: returning existing payment ${existingPayment.id}`);
+        console.log(`Idempotent request: returning existing payment ${existingPayment.id}`);
+
+        // A repeat has to report the same outcome as the original request.
+        if (existingPayment.status === 'FAILED') {
+          return res.status(402).json({
+            error: 'Payment declined',
+            message: existingPayment.failure_reason
+          });
+        }
+
         return res.status(200).json({
           message: 'Payment already processed (idempotent)',
           payment: existingPayment
@@ -75,7 +84,7 @@ router.post('/', validatePayment, async (req, res) => {
     
     // ===== STEP 1: Validate card number (Luhn algorithm) =====
     if (!isValidCardNumber(cardNumber)) {
-      console.log(`🚫 Invalid card number (Luhn failed)`);
+      console.log(`Invalid card number (Luhn failed)`);
       return res.status(400).json({ error: 'Invalid card number' });
     }
     
@@ -84,7 +93,7 @@ router.post('/', validatePayment, async (req, res) => {
     const cardBrand = detectCardBrand(cardNumber);
     const cardholderHash = hashCardholderName(cardHolder);
     
-    console.log(`💳 Processing payment: $${amount} ${currency} on ${cardBrand} ****${lastFour}`);
+    console.log(`Processing payment: $${amount} ${currency} on ${cardBrand} ****${lastFour}`);
     
     // ===== STEP 3: Generate payment ID =====
     const countResult = await pool.query('SELECT COUNT(*) FROM payments');
@@ -105,7 +114,7 @@ router.post('/', validatePayment, async (req, res) => {
          gatewayResult.transactionRef, idempotencyKey || null]
       );
       
-      console.log(`✅ Payment ${paymentId} COMPLETED. Ref: ${gatewayResult.transactionRef}`);
+      console.log(`Payment ${paymentId} COMPLETED. Ref: ${gatewayResult.transactionRef}`);
       
       return res.status(201).json({
         message: 'Payment processed successfully',
@@ -122,7 +131,7 @@ router.post('/', validatePayment, async (req, res) => {
          gatewayResult.message, idempotencyKey || null]
       );
       
-      console.log(`❌ Payment ${paymentId} FAILED: ${gatewayResult.error}`);
+      console.log(`Payment ${paymentId} FAILED: ${gatewayResult.error}`);
       
       return res.status(402).json({
         error: 'Payment declined',
@@ -215,7 +224,7 @@ router.get('/', async (req, res) => {
  *           schema:
  *             type: object
  *             properties:
- *               amount: { type: number, description: Full refund if omitted }
+ *               amount: { type: number, description: Remaining balance if omitted }
  *               reason: { type: string }
  *     responses:
  *       200: { description: Refund processed }
@@ -231,14 +240,19 @@ router.post('/:id/refund', validateRefund, async (req, res) => {
     
     const p = payment.rows[0];
     
-    if (p.status !== 'COMPLETED') {
+    if (!['COMPLETED', 'PARTIALLY_REFUNDED'].includes(p.status)) {
       return res.status(400).json({ error: `Cannot refund - payment status is ${p.status}` });
     }
     
-    const refundAmount = req.body.amount || parseFloat(p.amount);
-    const alreadyRefunded = parseFloat(p.refunded_amount) || 0;
+    // Work in cents so repeated partial refunds never drift through float rounding
+    const toCents = (value) => Math.round((parseFloat(value) || 0) * 100);
+    const paidCents = toCents(p.amount);
+    const refundedCents = toCents(p.refunded_amount);
+    const refundCents = req.body.amount ? toCents(req.body.amount) : paidCents - refundedCents;
+    const refundAmount = refundCents / 100;
+    const alreadyRefunded = refundedCents / 100;
     
-    if (alreadyRefunded + refundAmount > parseFloat(p.amount)) {
+    if (refundedCents + refundCents > paidCents) {
       return res.status(400).json({
         error: 'Refund exceeds payment amount',
         paymentAmount: p.amount,
@@ -247,8 +261,8 @@ router.post('/:id/refund', validateRefund, async (req, res) => {
       });
     }
     
-    const newRefundedAmount = alreadyRefunded + refundAmount;
-    const newStatus = newRefundedAmount >= parseFloat(p.amount) ? 'REFUNDED' : 'PARTIALLY_REFUNDED';
+    const newRefundedAmount = (refundedCents + refundCents) / 100;
+    const newStatus = refundedCents + refundCents === paidCents ? 'REFUNDED' : 'PARTIALLY_REFUNDED';
     
     const result = await pool.query(
       `UPDATE payments 
@@ -258,7 +272,7 @@ router.post('/:id/refund', validateRefund, async (req, res) => {
       [newRefundedAmount, newStatus, req.params.id]
     );
     
-    console.log(`💸 Refund processed for ${p.id}: $${refundAmount} (${req.body.reason || 'no reason given'})`);
+    console.log(`Refund processed for ${p.id}: $${refundAmount} (${req.body.reason || 'no reason given'})`);
     
     res.json({
       message: 'Refund processed successfully',

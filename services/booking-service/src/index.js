@@ -18,8 +18,8 @@ app.use(cors());
 app.use(express.json());
 
 // ===== SWAGGER SETUP =====
-// Dynamic server URL — auto-detects from request so it works
-// both locally (localhost:3002) and on AWS (51.21.156.116:3002)
+// Dynamic server URL: detected from the incoming request so the docs work
+// both locally and behind the load balancer
 const swaggerOptions = {
   definition: {
     openapi: '3.0.0',
@@ -67,7 +67,7 @@ app.get('/', (req, res) => {
   });
 });
 
-// Circuit breaker stats endpoint (Task 5, 7)
+// Circuit breaker statistics (monitoring)
 const flightClient = require('./flightClient');
 app.get('/circuit-stats', (req, res) => {
   res.json({
@@ -95,8 +95,8 @@ app.use((req, res) => {
 // Start
 if (require.main === module) {
   app.listen(PORT, () => {
-    console.log('📋 Booking Service running on port ' + PORT);
-    console.log(`✈️  Flight Service: ${process.env.FLIGHT_SERVICE_URL || 'not configured'}`);
+    console.log('Booking Service running on port ' + PORT);
+    console.log(`Flight Service: ${process.env.FLIGHT_SERVICE_URL || 'not configured'}`);
   });
 }
 

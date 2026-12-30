@@ -1,6 +1,6 @@
 // booking-service/src/routes/baggage.js
-// Baggage tracking module
-// Demonstrates Task 4 (real-time sync) via event publishing
+// Baggage tracking: every status change is published as an event so passengers
+// receive real-time updates through the notification service
 
 const express = require('express');
 const router = express.Router();
@@ -108,7 +108,7 @@ router.post('/bookings/:bookingId/baggage', validate(checkinSchema), async (req,
     );
     
     const baggage = result.rows[0];
-    console.log(`🧳 Baggage ${tagId} checked in for booking ${bookingId} (${weightKg}kg)`);
+    console.log(`Baggage ${tagId} checked in for booking ${bookingId} (${weightKg}kg)`);
     
     // Publish event for Notification Service
     await publishEvent('baggage.checkedin', {
@@ -277,7 +277,7 @@ router.put('/baggage/:tagId/status', validate(statusUpdateSchema), async (req, r
     );
     
     const updated = result.rows[0];
-    console.log(`🧳 ${tagId}: ${before.status} → ${status} @ ${currentLocation || 'unchanged'}`);
+    console.log(`${tagId}: ${before.status} → ${status} @ ${currentLocation || 'unchanged'}`);
     
     // Publish event for Notification Service
     await publishEvent('baggage.status_updated', {

@@ -1,6 +1,5 @@
 // booking-service/src/flightClient.js
-// Resilient HTTP client for Flight Service with retry + circuit breaker
-// Implements Task 5: Retry policies and circuit breakers
+// Resilient HTTP client for the Flight Service: timeouts, retries and a circuit breaker
 
 const axios = require('axios');
 const axiosRetry = require('axios-retry').default;
@@ -15,11 +14,11 @@ const flightAxios = axios.create({
 });
 
 // ===== RETRY POLICY =====
-// Retry failed requests up to 3 times with exponential backoff
+// Retry failed requests up to 3 times, waiting a little longer each time
 axiosRetry(flightAxios, {
   retries: 3,
   retryDelay: (retryCount) => {
-    console.log(`🔁 Retry attempt #${retryCount} for Flight Service...`);
+    console.log(`Retry attempt #${retryCount} for Flight Service...`);
     return retryCount * 1000; // 1s, 2s, 3s
   },
   retryCondition: (error) => {
@@ -60,13 +59,13 @@ const getFlightBreaker = new CircuitBreaker(callGetFlight, circuitBreakerOptions
 const bookSeatBreaker = new CircuitBreaker(callBookSeat, circuitBreakerOptions);
 const releaseSeatBreaker = new CircuitBreaker(callReleaseSeat, circuitBreakerOptions);
 
-// Log circuit breaker state changes (great for monitoring!)
+// Log circuit breaker state changes for monitoring
 [getFlightBreaker, bookSeatBreaker, releaseSeatBreaker].forEach((breaker, idx) => {
   const names = ['getFlight', 'bookSeat', 'releaseSeat'];
-  breaker.on('open', () => console.log(`⚡ Circuit OPENED for ${names[idx]} - too many failures`));
-  breaker.on('halfOpen', () => console.log(`⚡ Circuit HALF-OPEN for ${names[idx]} - testing recovery`));
-  breaker.on('close', () => console.log(`✅ Circuit CLOSED for ${names[idx]} - back to normal`));
-  breaker.on('reject', () => console.log(`🚫 Request REJECTED for ${names[idx]} - circuit open`));
+  breaker.on('open', () => console.log(`Circuit OPENED for ${names[idx]} - too many failures`));
+  breaker.on('halfOpen', () => console.log(`Circuit HALF-OPEN for ${names[idx]} - testing recovery`));
+  breaker.on('close', () => console.log(`Circuit CLOSED for ${names[idx]} - back to normal`));
+  breaker.on('reject', () => console.log(`Request REJECTED for ${names[idx]} - circuit open`));
 });
 
 // Fallback (when circuit is open or all retries failed)

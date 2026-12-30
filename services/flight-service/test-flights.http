@@ -22,14 +22,14 @@ GET http://localhost:3001/flights/FL999
 ### 8. Get Seat Availability
 GET http://localhost:3001/flights/FL001/seats
 
-### 9. Book a Seat - this one
+### 9. Book a Seat
 POST http://localhost:3001/flights/FL001/book-seat
 Content-Type: application/json
 
 ### 10. Check Seats After Booking
 GET http://localhost:3001/flights/FL001/seats
 
-### 11. Release a Seat - this one
+### 11. Release a Seat
 POST http://localhost:3001/flights/FL001/release-seat
 Content-Type: application/json
 

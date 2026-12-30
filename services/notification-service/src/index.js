@@ -70,16 +70,12 @@ app.use((req, res) => res.status(404).json({ error: 'Route not found' }));
 // Start HTTP server
 if (require.main === module) {
   app.listen(PORT, () => {
-    console.log('📧 Notification Service running on port ' + PORT);
+    console.log('Notification Service running on port ' + PORT);
   });
 
   startConsumers().catch(err => {
-    console.error('💀 Failed to start event consumers:', err.message);
+    console.error('Failed to start event consumers:', err.message);
   });
 }
-// Start RabbitMQ consumers (with retry on failure)
-startConsumers().catch(err => {
-  console.error('💀 Failed to start event consumers:', err.message);
-});
 
 module.exports = app;

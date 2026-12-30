@@ -19,7 +19,7 @@ const swaggerOptions = {
     info: {
       title: 'AeroLink Payment Service API',
       version: '1.0.0',
-      description: 'PCI-DSS compliant payment processing microservice',
+      description: 'Payment processing with idempotency, refunds and PCI-DSS-style card data minimisation',
     }
   },
   apis: ['./src/routes/*.js']
@@ -67,7 +67,7 @@ app.use((req, res) => res.status(404).json({ error: 'Route not found' }));
 
 if (require.main === module) {
   app.listen(PORT, () => {
-    console.log('💳 Payment Service running on port ' + PORT);
+    console.log('Payment Service running on port ' + PORT);
   });
 }
 

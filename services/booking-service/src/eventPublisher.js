@@ -15,22 +15,22 @@ async function connect() {
     channel = await connection.createChannel();
     await channel.assertExchange(EXCHANGE_NAME, 'topic', { durable: true });
     
-    console.log('✅ Connected to RabbitMQ (publisher)');
+    console.log('Connected to RabbitMQ (publisher)');
     
     connection.on('close', () => {
-      console.log('⚠️  RabbitMQ connection closed, reconnecting in 5s...');
+      console.log('RabbitMQ connection closed, reconnecting in 5s...');
       channel = null;
       setTimeout(connect, 5000);
     });
   } catch (err) {
-    console.error('💀 RabbitMQ connection failed:', err.message);
+    console.error('RabbitMQ connection failed:', err.message);
     setTimeout(connect, 5000);
   }
 }
 
 async function publishEvent(routingKey, payload) {
   if (!channel) {
-    console.warn(`⚠️  Channel not ready, dropping event: ${routingKey}`);
+    console.warn(`Channel not ready, dropping event: ${routingKey}`);
     return;
   }
   
@@ -41,9 +41,9 @@ async function publishEvent(routingKey, payload) {
       timestamp: Date.now()
     });
     
-    console.log(`📤 Published event: ${routingKey}`);
+    console.log(`Published event: ${routingKey}`);
   } catch (err) {
-    console.error(`💀 Failed to publish ${routingKey}:`, err.message);
+    console.error(`Failed to publish ${routingKey}:`, err.message);
   }
 }
 

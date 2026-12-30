@@ -21,7 +21,7 @@ const FLIGHT_SERVICE_URL = process.env.FLIGHT_SERVICE_URL || 'http://localhost:3
  *         passenger_name: { type: string }
  *         passenger_email: { type: string }
  *         total_amount: { type: number }
- *         status: { type: string, enum: [PENDING, CONFIRMED, CANCELLED, FAILED] }
+ *         status: { type: string, enum: [CONFIRMED, CHECKED_IN, CANCELLED] }
  */
 
 /**
@@ -62,27 +62,27 @@ router.post('/', validateBooking, async (req, res) => {
   
   try {
     // ===== SAGA STEP 1: Get flight from Flight Service =====
-    console.log(`📋 Saga Step 1: Fetching flight ${flightId}...`);
+    console.log(`Saga Step 1: Fetching flight ${flightId}...`);
     
     let flight;
     try {
       flight = await flightClient.getFlight(flightId);
-      console.log(`✅ Flight found: ${flight.flight_number} (${flight.origin} → ${flight.destination})`);
+      console.log(`Flight found: ${flight.flight_number} (${flight.origin} → ${flight.destination})`);
     } catch (err) {
       if (err.response && err.response.status === 404) {
         return res.status(404).json({ error: 'Flight not found', flightId });
       }
-      console.error(`💀 Flight Service unreachable:`, err.message);
+      console.error(`Flight Service unreachable:`, err.message);
       return res.status(503).json({ error: 'Flight Service unavailable', message: err.message });
     }
     
     // ===== SAGA STEP 2: Reserve a seat =====
-    console.log(`📋 Saga Step 2: Reserving seat on ${flight.flight_number}...`);
+    console.log(`Saga Step 2: Reserving seat on ${flight.flight_number}...`);
     
     try {
       const reserveResult = await flightClient.bookSeat(flightId);
 seatReserved = true;
-console.log(`✅ Seat reserved. Remaining: ${reserveResult.remainingSeats}`);
+console.log(`Seat reserved. Remaining: ${reserveResult.remainingSeats}`);
     } catch (err) {
       if (err.response && err.response.status === 400) {
         return res.status(400).json({ error: 'No seats available on this flight' });
@@ -91,7 +91,7 @@ console.log(`✅ Seat reserved. Remaining: ${reserveResult.remainingSeats}`);
     }
     
     // ===== SAGA STEP 3: Create booking record =====
-    console.log(`📋 Saga Step 3: Creating booking record...`);
+    console.log(`Saga Step 3: Creating booking record...`);
     
     const bookingCountResult = await pool.query('SELECT COUNT(*) FROM bookings');
     const bookingId = `BK${String(parseInt(bookingCountResult.rows[0].count) + 1).padStart(5, '0')}`;
@@ -105,7 +105,7 @@ console.log(`✅ Seat reserved. Remaining: ${reserveResult.remainingSeats}`);
     );
     
     const booking = result.rows[0];
-    console.log(`🎉 Booking ${bookingId} CONFIRMED for ${passengerName} on ${flight.flight_number}`);
+    console.log(`Booking ${bookingId} CONFIRMED for ${passengerName} on ${flight.flight_number}`);
 
     // Publish event for Notification Service
 await publishEvent('booking.created', {
@@ -134,16 +134,16 @@ await publishEvent('booking.created', {
     });
     
   } catch (err) {
-    console.error(`💀 Booking failed:`, err.message);
+    console.error(`Booking failed:`, err.message);
     
     // SAGA COMPENSATION: Rollback
     if (seatReserved) {
-      console.log(`🔄 Compensating: Releasing reserved seat on ${flightId}...`);
+      console.log(`Compensating: Releasing reserved seat on ${flightId}...`);
       try {
         await flightClient.releaseSeat(flightId);
-        console.log(`✅ Compensation successful: seat released`);
+        console.log(`Compensation successful: seat released`);
       } catch (compErr) {
-        console.error(`💀💀 CRITICAL: Failed to compensate:`, compErr.message);
+        console.error(`CRITICAL: Failed to compensate:`, compErr.message);
       }
     }
     
@@ -252,12 +252,12 @@ router.delete('/:id', async (req, res) => {
     // Compensating action: release seat
     try {
       await flightClient.releaseSeat(booking.flight_id);
-      console.log(`✅ Seat released for cancelled booking ${booking.id}`);
+      console.log(`Seat released for cancelled booking ${booking.id}`);
     } catch (err) {
-      console.error(`⚠️  Failed to release seat:`, err.message);
+      console.error(`Failed to release seat:`, err.message);
     }
     
-     console.log(`❌ Booking ${booking.id} cancelled`);
+     console.log(`Booking ${booking.id} cancelled`);
 
     // Publish event for Notification Service
     await publishEvent('booking.cancelled', {
@@ -303,7 +303,7 @@ router.put('/:id/check-in', async (req, res) => {
       return res.status(400).json({ error: `Cannot check in - status is ${check.rows[0].status}` });
     }
     
-    console.log(`✅ Passenger checked in for booking ${req.params.id}`);
+    console.log(`Passenger checked in for booking ${req.params.id}`);
     res.json({ message: 'Checked in successfully', booking: result.rows[0] });
   } catch (err) {
     res.status(500).json({ error: 'Check-in failed', message: err.message });

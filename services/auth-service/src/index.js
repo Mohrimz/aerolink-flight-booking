@@ -75,7 +75,7 @@ app.use((req, res) => res.status(404).json({ error: 'Route not found' }));
 
 if (require.main === module) {
   app.listen(PORT, () => {
-    console.log('✈️  Flight Service running on port ' + PORT);
+    console.log('Auth Service running on port ' + PORT);
   });
 }
 

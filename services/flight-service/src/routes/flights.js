@@ -184,7 +184,7 @@ router.post('/:id/book-seat', async (req, res) => {
     
     await client.query('COMMIT');
     
-    console.log(`✅ Seat booked on ${updated.rows[0].flight_number}. Remaining: ${updated.rows[0].available_seats}`);
+    console.log(`Seat booked on ${updated.rows[0].flight_number}. Remaining: ${updated.rows[0].available_seats}`);
     
     res.json({
       message: 'Seat reserved successfully',
@@ -223,7 +223,7 @@ router.post('/:id/release-seat', async (req, res) => {
     if (result.rows.length === 0) {
       return res.status(404).json({ error: 'Flight not found' });
     }
-    console.log(`🔄 Seat released on ${result.rows[0].flight_number}. Available: ${result.rows[0].available_seats}`);
+    console.log(`Seat released on ${result.rows[0].flight_number}. Available: ${result.rows[0].available_seats}`);
     res.json({
       message: 'Seat released successfully',
       flightId: req.params.id,
@@ -291,7 +291,7 @@ router.post('/', async (req, res) => {
       [newId, flightNumber.toUpperCase(), origin.toUpperCase(), destination.toUpperCase(), departureTime, arrivalTime, aircraft || 'TBD', totalSeats, price]
     );
     
-    console.log(`✈️  New flight created: ${result.rows[0].flight_number}`);
+    console.log(`New flight created: ${result.rows[0].flight_number}`);
     res.status(201).json({ message: 'Flight created successfully', flight: result.rows[0] });
   } catch (err) {
     res.status(500).json({ error: 'Database error', message: err.message });
@@ -355,7 +355,7 @@ router.put('/:id', async (req, res) => {
       return res.status(404).json({ error: 'Flight not found' });
     }
     
-    console.log(`📝 Flight ${result.rows[0].flight_number} updated`);
+    console.log(`Flight ${result.rows[0].flight_number} updated`);
     res.json({ message: 'Flight updated successfully', flight: result.rows[0] });
   } catch (err) {
     res.status(500).json({ error: 'Database error', message: err.message });
@@ -383,7 +383,7 @@ router.delete('/:id', async (req, res) => {
     if (result.rows.length === 0) {
       return res.status(404).json({ error: 'Flight not found' });
     }
-    console.log(`❌ Flight cancelled: ${result.rows[0].flight_number}`);
+    console.log(`Flight cancelled: ${result.rows[0].flight_number}`);
     res.json({ message: 'Flight cancelled successfully', cancelledFlight: result.rows[0] });
   } catch (err) {
     res.status(500).json({ error: 'Database error', message: err.message });

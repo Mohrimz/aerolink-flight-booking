@@ -23,7 +23,7 @@ afterEach(() => {
 });
 
 // ============================================================
-// PURE UNIT TESTS — PCI-DSS / card utilities (Task 3 evidence)
+// PURE UNIT TESTS — PCI-DSS / card utilities
 // ============================================================
 describe('Luhn card validation (isValidCardNumber)', () => {
   test('accepts valid Visa test card 4242...', () => {
@@ -189,6 +189,23 @@ describe('POST /payments processing', () => {
     expect(res.statusCode).toBe(200);
     expect(res.body.message).toMatch(/idempotent/i);
   });
+
+  test('repeats the decline when the original payment failed (402)', async () => {
+    pool.query.mockReset();
+    pool.query.mockResolvedValueOnce({
+      rows: [{ id: 'PAY00002', status: 'FAILED', failure_reason: 'Card declined by issuing bank' }],
+    });
+
+    const res = await request(app).post('/payments').send({
+      bookingId: 'BK00001', amount: 100, currency: 'USD',
+      cardNumber: '4000 0000 0000 0002', cardHolder: 'Test User',
+      cardExpiry: '12/28', cardCvv: '123', idempotencyKey: 'declined-key-12345',
+    });
+
+    expect(res.statusCode).toBe(402);
+    expect(res.body.message).toBe('Card declined by issuing bank');
+    expect(pool.query).toHaveBeenCalledTimes(1); // nothing new was written
+  });
 });
 
 describe('GET /payments/:id', () => {
@@ -198,5 +215,58 @@ describe('GET /payments/:id', () => {
     const res = await request(app).get('/payments/PAY99999');
     expect(res.statusCode).toBe(404);
     expect(res.body.error).toBe('Payment not found');
+  });
+});
+describe('POST /payments/:id/refund', () => {
+  // Echoes the UPDATE parameters back, the way "RETURNING *" would.
+  const mockPayment = (payment) => {
+    pool.query
+      .mockResolvedValueOnce({ rows: payment ? [payment] : [] })
+      .mockImplementationOnce((sql, [refundedAmount, status, id]) =>
+        Promise.resolve({ rows: [{ id, status, refunded_amount: refundedAmount }] }));
+  };
+
+  test('refunds the full amount when none is given', async () => {
+    mockPayment({ id: 'PAY00001', amount: '380.00', refunded_amount: '0.00', status: 'COMPLETED' });
+    const res = await request(app).post('/payments/PAY00001/refund').send({});
+    expect(res.statusCode).toBe(200);
+    expect(res.body.payment.status).toBe('REFUNDED');
+    expect(res.body.refundAmount).toBe(380);
+  });
+
+  test('marks the payment PARTIALLY_REFUNDED for a partial refund', async () => {
+    mockPayment({ id: 'PAY00001', amount: '380.00', refunded_amount: '0.00', status: 'COMPLETED' });
+    const res = await request(app).post('/payments/PAY00001/refund').send({ amount: 120.1 });
+    expect(res.statusCode).toBe(200);
+    expect(res.body.payment.status).toBe('PARTIALLY_REFUNDED');
+    expect(res.body.totalRefunded).toBe(120.1);
+  });
+
+  test('refunds only the remaining balance of a partially refunded payment', async () => {
+    mockPayment({ id: 'PAY00001', amount: '380.00', refunded_amount: '120.10', status: 'PARTIALLY_REFUNDED' });
+    const res = await request(app).post('/payments/PAY00001/refund').send({});
+    expect(res.statusCode).toBe(200);
+    expect(res.body.refundAmount).toBe(259.9);
+    expect(res.body.payment.status).toBe('REFUNDED');
+  });
+
+  test('rejects a refund larger than the remaining balance (400)', async () => {
+    mockPayment({ id: 'PAY00001', amount: '380.00', refunded_amount: '300.00', status: 'PARTIALLY_REFUNDED' });
+    const res = await request(app).post('/payments/PAY00001/refund').send({ amount: 100 });
+    expect(res.statusCode).toBe(400);
+    expect(res.body.error).toBe('Refund exceeds payment amount');
+    expect(pool.query).toHaveBeenCalledTimes(1);
+  });
+
+  test.each(['FAILED', 'REFUNDED'])('rejects a refund on a %s payment (400)', async (status) => {
+    mockPayment({ id: 'PAY00001', amount: '380.00', refunded_amount: '0.00', status });
+    const res = await request(app).post('/payments/PAY00001/refund').send({});
+    expect(res.statusCode).toBe(400);
+  });
+
+  test('returns 404 for an unknown payment', async () => {
+    mockPayment(null);
+    const res = await request(app).post('/payments/PAY99999/refund').send({});
+    expect(res.statusCode).toBe(404);
   });
 });

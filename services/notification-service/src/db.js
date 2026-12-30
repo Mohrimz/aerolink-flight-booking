@@ -15,15 +15,15 @@ const pool = new Pool({
 });
 
 pool.on('error', (err) => {
-  console.error('💀 Database pool error:', err);
+  console.error('Database pool error:', err);
 });
 
 pool.query('SELECT NOW()')
   .then(result => {
-    console.log('✅ Connected to PostgreSQL at', result.rows[0].now);
+    console.log('Connected to PostgreSQL at', result.rows[0].now);
   })
   .catch(err => {
-    console.error('❌ PostgreSQL connection failed:', err.message);
+    console.error('PostgreSQL connection failed:', err.message);
   });
 
 module.exports = pool;

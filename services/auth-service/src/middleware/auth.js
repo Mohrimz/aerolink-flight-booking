@@ -44,7 +44,7 @@ function requireRole(...allowedRoles) {
     }
     
     if (!allowedRoles.includes(req.user.role)) {
-      console.log(`🚫 Access denied: ${req.user.email} (${req.user.role}) tried to access ${allowedRoles.join('/')} endpoint`);
+      console.log(`Access denied: ${req.user.email} (${req.user.role}) tried to access ${allowedRoles.join('/')} endpoint`);
       return res.status(403).json({ 
         error: 'Forbidden', 
         message: `Requires one of these roles: ${allowedRoles.join(', ')}` 

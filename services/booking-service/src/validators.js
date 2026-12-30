@@ -1,6 +1,5 @@
 // booking-service/src/validators.js
-// Input validation using Joi schemas
-// Task 3 (Security): Input sanitization and validation
+// Input validation and sanitisation using Joi schemas
 
 const Joi = require('joi');
 
@@ -57,8 +56,7 @@ const bookingSchema = Joi.object({
 });
 
 const checkInSchema = Joi.object({
-  // Empty for now — check-in just needs the booking ID from URL
-  // Add fields here if you want to require passport number, etc.
+  // Check-in only needs the booking ID from the URL; extend for passport details etc.
 });
 
 // ============================================================
@@ -76,7 +74,7 @@ function validateBooking(req, res, next) {
   });
   
   if (error) {
-    console.log(`⚠️  Validation failed: ${error.details.map(d => d.message).join('; ')}`);
+    console.log(`Validation failed: ${error.details.map(d => d.message).join('; ')}`);
     return res.status(400).json({
       error: 'Validation failed',
       details: error.details.map(d => ({

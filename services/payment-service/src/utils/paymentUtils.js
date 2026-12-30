@@ -1,6 +1,5 @@
 // payment-service/src/utils/paymentUtils.js
-// PCI-DSS compliant payment utilities
-// Task 3: Encryption and secure handling of cardholder data
+// Payment utilities: card validation and PCI-DSS-style handling of cardholder data
 
 const crypto = require('crypto');
 const CryptoJS = require('crypto-js');

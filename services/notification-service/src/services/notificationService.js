@@ -5,18 +5,13 @@ const pool = require('../db');
 
 /**
  * Send an email notification.
- * In production: would call SendGrid, AWS SES, or similar.
- * For this assignment: logs the email and stores in DB.
+ * Delivery is simulated: the message is logged and persisted to the notifications
+ * table. A provider such as Amazon SES can be plugged in here.
  */
 async function sendEmail({ to, subject, body, eventType, relatedBookingId, relatedFlightId, payload }) {
   // Mock the email sending (in production, replace with real SDK call)
-  console.log('\n📧 ═══════════════════════════════════════════');
-  console.log(`📧  EMAIL NOTIFICATION`);
-  console.log(`📧  To:      ${to}`);
-  console.log(`📧  Subject: ${subject}`);
-  console.log(`📧  Body:`);
-  body.split('\n').forEach(line => console.log(`📧    ${line}`));
-  console.log('📧 ═══════════════════════════════════════════\n');
+  console.log(`[email] to=${to} subject="${subject}"`);
+  body.split('\n').forEach((line) => console.log(`[email]   ${line}`));
   
   // Store in database for history
   try {
@@ -41,11 +36,7 @@ async function sendEmail({ to, subject, body, eventType, relatedBookingId, relat
  * Send an SMS notification (mocked).
  */
 async function sendSMS({ to, body, eventType, payload }) {
-  console.log('\n📱 ═══════════════════════════════════════════');
-  console.log(`📱  SMS NOTIFICATION`);
-  console.log(`📱  To:   ${to}`);
-  console.log(`📱  Body: ${body}`);
-  console.log('📱 ═══════════════════════════════════════════\n');
+  console.log(`[sms] to=${to} body="${body}"`);
   
   try {
     const countResult = await pool.query('SELECT COUNT(*) FROM notifications');
