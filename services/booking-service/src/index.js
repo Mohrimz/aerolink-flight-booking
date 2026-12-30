@@ -19,7 +19,7 @@ app.use(express.json());
 
 // ===== SWAGGER SETUP =====
 // Dynamic server URL — auto-detects from request so it works
-// both locally (localhost:3002) and on AWS (203.0.113.100:3002)
+// both locally (localhost:3002) and on AWS (51.21.156.116:3002)
 const swaggerOptions = {
   definition: {
     openapi: '3.0.0',

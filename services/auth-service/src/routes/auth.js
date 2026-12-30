@@ -83,7 +83,7 @@ router.post('/register', validateRegister, async (req, res) => {
  *             required: [email, password]
  *             properties:
  *               email: { type: string, example: admin@aerolink.com }
- *               password: { type: string, example: password }
+ *               password: { type: string, example: admin123 }
  *     responses:
  *       200: { description: Login successful, tokens issued }
  *       401: { description: Invalid credentials }
