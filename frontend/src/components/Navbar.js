@@ -5,9 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Menu, PlaneTakeoff, X, LogOut, LayoutDashboard, Ticket, Plane } from 'lucide-react';
 import { useAuth } from 'react-oidc-context';
-
-const COGNITO_DOMAIN = 'https://<COGNITO_DOMAIN_PREFIX>.auth.eu-north-1.amazoncognito.com';
-const COGNITO_CLIENT_ID = '<COGNITO_CLIENT_ID>';
+import { cognitoConfig } from '@/lib/cognitoConfig';
 
 export default function Navbar() {
   const pathname = usePathname();
@@ -35,7 +33,7 @@ export default function Navbar() {
   const handleLogout = () => {
     const logoutUri = window.location.origin;
     auth.removeUser();
-    window.location.href = `${COGNITO_DOMAIN}/logout?client_id=${COGNITO_CLIENT_ID}&logout_uri=${encodeURIComponent(logoutUri)}`;
+    window.location.href = `${cognitoConfig.domain}/logout?client_id=${cognitoConfig.clientId}&logout_uri=${encodeURIComponent(logoutUri)}`;
   };
 
   return (

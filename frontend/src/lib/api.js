@@ -1,87 +1,26 @@
 import axios from 'axios';
-import {
-  clearStoredAuth,
-  getAccessToken,
-  getRefreshToken,
-  setStoredAuth,
-} from './auth';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:8080';
 
 const apiClient = axios.create({
-  baseURL: API_BASE_URL
-});
-
-const authClient = axios.create({
   baseURL: API_BASE_URL,
-  headers: {
-    'Content-Type': 'application/json',
-  },
 });
 
-let refreshPromise = null;
-
-function redirectToLogin() {
-  if (typeof window === 'undefined') {
-    return;
-  }
-
-  if (window.location.pathname !== '/login') {
-    window.location.href = '/login';
-  }
-}
-
-apiClient.interceptors.request.use((config) => {
-  const token = getAccessToken();
-
-  if (token) {
-    config.headers = config.headers || {};
-    config.headers.Authorization = `Bearer ${token}`;
-  }
-
-  return config;
-});
-
+// Send the user to the sign-in page when a request is rejected as unauthenticated.
+// Calls that handle a 401 themselves pass `skipAuthRedirect`.
 apiClient.interceptors.response.use(
   (response) => response,
-  async (error) => {
-    const originalRequest = error.config;
-
-    if (!originalRequest || error.response?.status !== 401 || originalRequest._retry || originalRequest.skipAuthRefresh) {
-      return Promise.reject(error);
+  (error) => {
+    if (
+      error.response?.status === 401 &&
+      !error.config?.skipAuthRedirect &&
+      typeof window !== 'undefined' &&
+      window.location.pathname !== '/login'
+    ) {
+      window.location.href = '/login';
     }
 
-    const refreshToken = getRefreshToken();
-
-    if (!refreshToken) {
-      clearStoredAuth();
-      redirectToLogin();
-      return Promise.reject(error);
-    }
-
-    originalRequest._retry = true;
-
-    try {
-      if (!refreshPromise) {
-        refreshPromise = authClient
-          .post('/api/auth/refresh', { refreshToken })
-          .then((response) => response.data.accessToken)
-          .finally(() => {
-            refreshPromise = null;
-          });
-      }
-
-      const accessToken = await refreshPromise;
-      setStoredAuth({ accessToken, refreshToken });
-      originalRequest.headers = originalRequest.headers || {};
-      originalRequest.headers.Authorization = `Bearer ${accessToken}`;
-
-      return apiClient(originalRequest);
-    } catch (refreshError) {
-      clearStoredAuth();
-      redirectToLogin();
-      return Promise.reject(refreshError);
-    }
+    return Promise.reject(error);
   }
 );
 
@@ -100,8 +39,7 @@ export const getFlightById = async (id) => {
   try {
     const response = await apiClient.get(`/api/flights/${id}`);
     const data = response.data;
-    // Some deployed builds return the full flight list from /flights/:id;
-    // pick the matching flight so the caller always gets a single object.
+    // Normalise the response shape: always return a single flight object.
     if (data && Array.isArray(data.flights)) {
       return data.flights.find((flight) => flight.id === id) || null;
     }
@@ -116,7 +54,7 @@ export const getFlightSeats = async (id) => {
   try {
     const response = await apiClient.get(`/api/flights/${id}/seats`);
     const data = response.data;
-    // Tolerate backends that return the full flight list instead of seat info.
+    // If a flight list is returned, derive the seat summary from the matching flight.
     if (data && Array.isArray(data.flights)) {
       const flight = data.flights.find((item) => item.id === id);
       if (flight) {
@@ -160,7 +98,7 @@ export const getBookingById = async (id) => {
   try {
     const response = await apiClient.get(`/api/bookings/${id}`);
     const data = response.data;
-    // The gateway may return the full list instead of one booking; pick the match.
+    // Normalise the response shape: always return a single booking object.
     if (data && Array.isArray(data.bookings)) {
       return data.bookings.find((booking) => booking.id === id) || null;
     }
@@ -206,7 +144,7 @@ export const getPaymentById = async (id) => {
   try {
     const response = await apiClient.get(`/api/payments/${id}`);
     const data = response.data;
-    // Tolerate the gateway returning the full list instead of one payment.
+    // Normalise the response shape: always return a single payment object.
     if (data && Array.isArray(data.payments)) {
       return data.payments.find((payment) => payment.id === id) || null;
     }
@@ -244,57 +182,6 @@ export const refundPayment = async (id, payload = {}) => {
     return response.data;
   } catch (error) {
     console.error('Error refunding payment:', error);
-    throw error;
-  }
-};
-
-// Auth APIs
-export const loginUser = async (credentials) => {
-  try {
-    const response = await authClient.post('/api/auth/login', credentials);
-    return response.data;
-  } catch (error) {
-    console.error('Error logging in:', error);
-    throw error;
-  }
-};
-
-export const registerUser = async (payload) => {
-  try {
-    const response = await authClient.post('/api/auth/register', payload);
-    return response.data;
-  } catch (error) {
-    console.error('Error registering user:', error);
-    throw error;
-  }
-};
-
-export const getCurrentUser = async () => {
-  try {
-    const response = await apiClient.get('/api/auth/me');
-    return response.data;
-  } catch (error) {
-    console.error('Error fetching current user:', error);
-    throw error;
-  }
-};
-
-export const logoutUser = async (refreshToken) => {
-  try {
-    const response = await apiClient.post('/api/auth/logout', { refreshToken });
-    return response.data;
-  } catch (error) {
-    console.error('Error logging out:', error);
-    throw error;
-  }
-};
-
-export const refreshAccessToken = async (refreshToken) => {
-  try {
-    const response = await authClient.post('/api/auth/refresh', { refreshToken });
-    return response.data;
-  } catch (error) {
-    console.error('Error refreshing access token:', error);
     throw error;
   }
 };
@@ -364,10 +251,9 @@ export const getNotificationById = async (id) => {
 // Admin APIs
 export const getUsers = async () => {
   try {
-    // skipAuthRefresh: a 401 here (e.g. the custom auth-service not yet validating
-    // Cognito tokens) must NOT trigger the global logout-redirect, or the admin
-    // dashboard would bounce to /login in a loop. Let the caller handle it.
-    const response = await apiClient.get('/api/users', { skipAuthRefresh: true });
+    // /api/users only accepts tokens issued by the auth-service, so a 401 for a
+    // Cognito session is left to the caller instead of redirecting to sign-in.
+    const response = await apiClient.get('/api/users', { skipAuthRedirect: true });
     return response.data.users || response.data || [];
   } catch (error) {
     console.error('Error fetching users:', error);

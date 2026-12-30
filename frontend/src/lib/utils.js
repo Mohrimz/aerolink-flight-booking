@@ -31,14 +31,6 @@ export function formatFlightTime(value) {
 }
 
 /**
- * Returns the default landing route for a user based on their role.
- * ADMIN users land on the admin dashboard, everyone else on flight search.
- */
-export function roleHomePath(user) {
-  return user?.role === 'ADMIN' ? '/admin' : '/flights';
-}
-
-/**
  * Extracts a readable error message from Axios or backend responses.
  */
 export function getApiErrorMessage(error) {

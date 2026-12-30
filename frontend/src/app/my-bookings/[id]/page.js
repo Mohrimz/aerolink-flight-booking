@@ -219,7 +219,7 @@ export default function BookingDetailsPage() {
                 {notifications.length > 0 ? notifications.map((item) => (
                   <div key={item.id} className="rounded-2xl bg-sand-deep p-4 text-sm text-ink-soft">
                     <p className="font-semibold text-ink">{item.event_type || item.eventType}</p>
-                    <p>{item.message}</p>
+                    <p>{item.body || item.message}</p>
                   </div>
                 )) : <p className="text-sm text-ink-muted">No notifications found for this booking.</p>}
               </div>

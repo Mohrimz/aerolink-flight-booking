@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { CheckCircle2, CreditCard, Lock, XCircle } from 'lucide-react';
 import ProtectedRoute from '@/components/ProtectedRoute';
@@ -44,6 +44,8 @@ export default function PaymentBookingPage() {
   const [error, setError] = useState('');
   const [selectedCardId, setSelectedCardId] = useState('');
   const [showConfirm, setShowConfirm] = useState(false);
+  // Identifies one payment attempt, so sending it twice cannot charge the card twice.
+  const idempotencyKey = useRef(null);
 
   useEffect(() => {
     const fetchBooking = async () => {
@@ -85,6 +87,7 @@ export default function PaymentBookingPage() {
     const cardHolder = (booking?.passenger_name || booking?.passengerName || '').trim();
 
     setSubmitting(true);
+    idempotencyKey.current = idempotencyKey.current || `${bookingId}-${Date.now()}`;
 
     try {
       const response = await processPayment({
@@ -95,12 +98,18 @@ export default function PaymentBookingPage() {
         cardHolder,
         cardExpiry: card.expiry,
         cardCvv: card.cvv,
+        idempotencyKey: idempotencyKey.current,
       });
 
       const paymentId = response.payment?.id || response.id;
       toast.success('Payment completed');
       router.push(`/confirmation/${bookingId}?paymentId=${paymentId}`);
     } catch (submitError) {
+      // Once the server has answered, the next try is a new attempt. Without an answer
+      // the payment may have gone through, so the key is kept for the retry.
+      if (submitError.response) {
+        idempotencyKey.current = null;
+      }
       toast.error(getApiErrorMessage(submitError));
       setShowConfirm(false);
     } finally {

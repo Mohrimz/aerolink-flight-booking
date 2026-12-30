@@ -1,11 +1,10 @@
 'use client';
 
 import { Toaster } from 'react-hot-toast';
-import { AuthProvider } from '@/contexts/AuthContext';
 
 export default function AppProviders({ children }) {
   return (
-    <AuthProvider>
+    <>
       {children}
       <Toaster
         position="top-right"
@@ -24,6 +23,6 @@ export default function AppProviders({ children }) {
           },
         }}
       />
-    </AuthProvider>
+    </>
   );
 }

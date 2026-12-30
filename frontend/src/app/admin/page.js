@@ -287,8 +287,9 @@ export default function AdminPage() {
 
   const handleRefund = async (payment) => {
     const id = payment.id || payment._id;
+    const remaining = Number(payment.amount) - Number(payment.refunded_amount || 0);
     const ok = typeof window !== 'undefined' &&
-      window.confirm(`Refund payment ${id} (${formatCurrency(payment.amount, payment.currency)})?`);
+      window.confirm(`Refund ${formatCurrency(remaining, payment.currency)} for payment ${id}?`);
     if (!ok) return;
     try {
       await refundPayment(id, { reason: 'Admin refund' });
