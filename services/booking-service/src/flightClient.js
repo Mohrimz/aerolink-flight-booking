@@ -14,7 +14,8 @@ const flightAxios = axios.create({
 });
 
 // ===== RETRY POLICY =====
-// Retry failed requests up to 3 times, waiting a little longer each time
+// Retry failed requests, waiting a little longer each time. The 5s timeout above covers
+// the whole call including the waits, so a failing service gets two retries in practice.
 axiosRetry(flightAxios, {
   retries: 3,
   retryDelay: (retryCount) => {
@@ -35,6 +36,9 @@ const circuitBreakerOptions = {
   resetTimeout: 30000, // Try again after 30 seconds
   rollingCountTimeout: 10000, // Sliding window of 10 seconds
   rollingCountBuckets: 10, // 10 buckets of 1 second each
+  // A 4xx is a valid answer ("flight not found", "no seats left"), not an outage. It goes
+  // back to the caller as it is and does not count towards opening the circuit.
+  errorFilter: (err) => Boolean(err.response) && err.response.status < 500,
 };
 
 // Define the protected functions
@@ -70,7 +74,7 @@ const releaseSeatBreaker = new CircuitBreaker(callReleaseSeat, circuitBreakerOpt
 // Fallback (when circuit is open or all retries failed)
 function defaultFallback(serviceName) {
   return () => {
-    throw new Error(`${serviceName} unavailable - circuit breaker open`);
+    throw new Error(`${serviceName} unavailable`);
   };
 }
 
