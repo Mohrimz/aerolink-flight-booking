@@ -13,9 +13,9 @@ const bookingSchema = Joi.object({
     .required()
     .messages({
       'string.pattern.base': 'Flight ID must be in format FL### (e.g., FL001)',
-      'any.required': 'flightId is required'
+      'any.required': 'flightId is required',
     }),
-  
+
   passengerName: Joi.string()
     .min(2)
     .max(200)
@@ -25,34 +25,34 @@ const bookingSchema = Joi.object({
       'string.min': 'Passenger name must be at least 2 characters',
       'string.max': 'Passenger name cannot exceed 200 characters',
       'string.pattern.base': 'Passenger name can only contain letters, spaces, hyphens, apostrophes, and periods',
-      'any.required': 'passengerName is required'
+      'any.required': 'passengerName is required',
     }),
-  
+
   passengerEmail: Joi.string()
-    .email({ tlds: { allow: false } })  // Allow any TLD (.com, .lk, .io etc.)
+    .email({ tlds: { allow: false } }) // Allow any TLD (.com, .lk, .io etc.)
     .max(200)
     .required()
     .messages({
       'string.email': 'Must be a valid email address',
-      'any.required': 'passengerEmail is required'
+      'any.required': 'passengerEmail is required',
     }),
-  
+
   passengerPhone: Joi.string()
     .min(7)
     .max(20)
     .pattern(/^[\d\s+\-()]+$/)
     .optional()
     .messages({
-      'string.pattern.base': 'Phone can only contain digits, spaces, +, -, ( and )'
+      'string.pattern.base': 'Phone can only contain digits, spaces, +, -, ( and )',
     }),
-  
+
   seatNumber: Joi.string()
     .max(10)
     .pattern(/^[A-Z0-9]+$/i)
     .optional()
     .messages({
-      'string.pattern.base': 'Seat number can only contain letters and numbers (e.g., 12A)'
-    })
+      'string.pattern.base': 'Seat number can only contain letters and numbers (e.g., 12A)',
+    }),
 });
 
 const checkInSchema = Joi.object({
@@ -69,46 +69,46 @@ const checkInSchema = Joi.object({
  */
 function validateBooking(req, res, next) {
   const { error, value } = bookingSchema.validate(req.body, {
-    abortEarly: false,  // Show ALL errors, not just the first one
-    stripUnknown: true  // Remove fields not in the schema (security!)
+    abortEarly: false, // Show ALL errors, not just the first one
+    stripUnknown: true, // Remove fields not in the schema (security!)
   });
-  
+
   if (error) {
-    console.log(`Validation failed: ${error.details.map(d => d.message).join('; ')}`);
+    console.log(`Validation failed: ${error.details.map((d) => d.message).join('; ')}`);
     return res.status(400).json({
       error: 'Validation failed',
-      details: error.details.map(d => ({
+      details: error.details.map((d) => ({
         field: d.path.join('.'),
-        message: d.message
-      }))
+        message: d.message,
+      })),
     });
   }
-  
-  req.body = value;  // Use the sanitized values
+
+  req.body = value; // Use the sanitized values
   next();
 }
 
 function validateCheckIn(req, res, next) {
   const { error, value } = checkInSchema.validate(req.body, {
     abortEarly: false,
-    stripUnknown: true
+    stripUnknown: true,
   });
-  
+
   if (error) {
     return res.status(400).json({
       error: 'Validation failed',
-      details: error.details.map(d => ({
+      details: error.details.map((d) => ({
         field: d.path.join('.'),
-        message: d.message
-      }))
+        message: d.message,
+      })),
     });
   }
-  
+
   req.body = value;
   next();
 }
 
 module.exports = {
   validateBooking,
-  validateCheckIn
+  validateCheckIn,
 };

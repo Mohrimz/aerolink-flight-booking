@@ -186,7 +186,9 @@ export default function BookFlightPage() {
       <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
         <div className="mb-8 rounded-3xl border border-sand-line bg-white p-6 shadow-card">
           <p className="text-xs font-semibold uppercase tracking-[0.24em] text-brand-600">Book flight</p>
-          <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight text-ink">{flight?.airline || 'AeroLink flight'}</h1>
+          <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight text-ink">
+            {flight?.airline || 'AeroLink flight'}
+          </h1>
           <p className="mt-2 text-ink-soft">
             {flight?.origin_city || flight?.origin} → {flight?.destination_city || flight?.destination}
           </p>
@@ -201,15 +203,34 @@ export default function BookFlightPage() {
             <div className="mt-6 grid gap-4 sm:grid-cols-2">
               <div className="sm:col-span-2">
                 <label className="mb-2 block text-sm font-semibold text-ink">Passenger name</label>
-                <input type="text" name="passengerName" value={formData.passengerName} onChange={handleChange} placeholder="e.g. Jane Doe" className={inputClass} />
+                <input
+                  type="text"
+                  name="passengerName"
+                  value={formData.passengerName}
+                  onChange={handleChange}
+                  placeholder="e.g. Jane Doe"
+                  className={inputClass}
+                />
               </div>
               <div>
                 <label className="mb-2 block text-sm font-semibold text-ink">Email</label>
-                <input type="email" name="passengerEmail" value={formData.passengerEmail} onChange={handleChange} className={inputClass} />
+                <input
+                  type="email"
+                  name="passengerEmail"
+                  value={formData.passengerEmail}
+                  onChange={handleChange}
+                  className={inputClass}
+                />
               </div>
               <div>
                 <label className="mb-2 block text-sm font-semibold text-ink">Phone</label>
-                <input type="text" name="passengerPhone" value={formData.passengerPhone} onChange={handleChange} className={inputClass} />
+                <input
+                  type="text"
+                  name="passengerPhone"
+                  value={formData.passengerPhone}
+                  onChange={handleChange}
+                  className={inputClass}
+                />
               </div>
             </div>
 
@@ -243,8 +264,8 @@ export default function BookFlightPage() {
                         reserved
                           ? 'cursor-not-allowed border-sand-line bg-ink/10 text-ink-muted line-through'
                           : active
-                          ? 'border-brand-600 bg-brand-600 text-white shadow-glow'
-                          : 'border-emerald-300 bg-emerald-50 text-emerald-700 hover:border-emerald-400 hover:bg-emerald-100'
+                            ? 'border-brand-600 bg-brand-600 text-white shadow-glow'
+                            : 'border-emerald-300 bg-emerald-50 text-emerald-700 hover:border-emerald-400 hover:bg-emerald-100'
                       }`}
                     >
                       {seat}
@@ -283,7 +304,9 @@ export default function BookFlightPage() {
               </div>
               <div>
                 <dt className="font-semibold text-ink">Available seats</dt>
-                <dd className="mt-1">{seatInfo?.availableSeats || seatInfo?.available_seats || flight?.available_seats}</dd>
+                <dd className="mt-1">
+                  {seatInfo?.availableSeats || seatInfo?.available_seats || flight?.available_seats}
+                </dd>
               </div>
               <div>
                 <dt className="font-semibold text-ink">Selected seat</dt>
@@ -293,7 +316,9 @@ export default function BookFlightPage() {
 
             <div className="mt-6 flex items-center justify-between rounded-2xl bg-ink px-5 py-4 text-white">
               <span className="text-sm font-medium text-white/70">Total amount</span>
-              <span className="font-display text-2xl font-semibold">{formatCurrency(flight?.price, flight?.currency)}</span>
+              <span className="font-display text-2xl font-semibold">
+                {formatCurrency(flight?.price, flight?.currency)}
+              </span>
             </div>
           </aside>
         </div>

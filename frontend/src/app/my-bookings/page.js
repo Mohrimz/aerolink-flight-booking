@@ -67,10 +67,15 @@ export default function MyBookingsPage() {
         ) : bookings.length > 0 ? (
           <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
             {bookings.map((booking) => (
-              <article key={booking.id} className="flex h-full flex-col rounded-3xl border border-sand-line bg-white p-6 shadow-card transition hover:-translate-y-1 hover:shadow-soft">
+              <article
+                key={booking.id}
+                className="flex h-full flex-col rounded-3xl border border-sand-line bg-white p-6 shadow-card transition hover:-translate-y-1 hover:shadow-soft"
+              >
                 <div className="flex items-start justify-between gap-4">
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-[0.2em] text-brand-600">{booking.flight_number}</p>
+                    <p className="text-xs font-semibold uppercase tracking-[0.2em] text-brand-600">
+                      {booking.flight_number}
+                    </p>
                     <h2 className="mt-2 font-display text-xl font-semibold text-ink">{booking.passenger_name}</h2>
                   </div>
                   <span className={`rounded-full px-3 py-1 text-xs font-semibold ${statusBadgeClass(booking.status)}`}>
@@ -89,7 +94,9 @@ export default function MyBookingsPage() {
                   </div>
                   <div className="flex justify-between gap-4">
                     <dt>Booked</dt>
-                    <dd className="font-medium text-ink">{formatFlightTime(booking.booked_at || booking.created_at)}</dd>
+                    <dd className="font-medium text-ink">
+                      {formatFlightTime(booking.booked_at || booking.created_at)}
+                    </dd>
                   </div>
                 </dl>
 
@@ -110,7 +117,10 @@ export default function MyBookingsPage() {
             </div>
             <p className="mt-4 font-display text-lg font-semibold text-ink">No bookings yet</p>
             <p className="mt-2 text-sm text-ink-muted">Search for a flight and make your first booking.</p>
-            <Link href="/flights" className="mt-6 inline-flex rounded-2xl bg-brand-600 px-6 py-3 font-semibold text-white shadow-glow transition hover:bg-brand-700">
+            <Link
+              href="/flights"
+              className="mt-6 inline-flex rounded-2xl bg-brand-600 px-6 py-3 font-semibold text-white shadow-glow transition hover:bg-brand-700"
+            >
               Browse flights
             </Link>
           </div>

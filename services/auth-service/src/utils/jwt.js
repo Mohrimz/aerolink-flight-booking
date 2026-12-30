@@ -14,13 +14,13 @@ function generateAccessToken(user) {
       sub: user.id,
       email: user.email,
       role: user.role,
-      type: 'access'
+      type: 'access',
     },
     JWT_SECRET,
     {
       expiresIn: JWT_EXPIRY,
       issuer: 'aerolink-auth-service',
-      audience: 'aerolink-services'
+      audience: 'aerolink-services',
     }
   );
 }
@@ -39,7 +39,7 @@ function getRefreshTokenExpiry() {
 function verifyAccessToken(token) {
   return jwt.verify(token, JWT_SECRET, {
     issuer: 'aerolink-auth-service',
-    audience: 'aerolink-services'
+    audience: 'aerolink-services',
   });
 }
 
@@ -47,5 +47,5 @@ module.exports = {
   generateAccessToken,
   generateRefreshToken,
   getRefreshTokenExpiry,
-  verifyAccessToken
+  verifyAccessToken,
 };

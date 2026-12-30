@@ -10,7 +10,7 @@ const FLIGHT_SERVICE_URL = process.env.FLIGHT_SERVICE_URL || 'http://localhost:3
 // Create axios instance for Flight Service
 const flightAxios = axios.create({
   baseURL: FLIGHT_SERVICE_URL,
-  timeout: 5000
+  timeout: 5000,
 });
 
 // ===== RETRY POLICY =====
@@ -23,19 +23,18 @@ axiosRetry(flightAxios, {
   },
   retryCondition: (error) => {
     // Retry on network errors or 5xx server errors only (NOT on 4xx client errors)
-    return axiosRetry.isNetworkOrIdempotentRequestError(error) || 
-           (error.response && error.response.status >= 500);
-  }
+    return axiosRetry.isNetworkOrIdempotentRequestError(error) || (error.response && error.response.status >= 500);
+  },
 });
 
 // ===== CIRCUIT BREAKER =====
 // Opens the circuit after 50% failures over 10 seconds, retries after 30 seconds
 const circuitBreakerOptions = {
-  timeout: 6000,                // If function takes > 6s, fail
-  errorThresholdPercentage: 50,  // Open circuit at 50% failure rate
-  resetTimeout: 30000,           // Try again after 30 seconds
-  rollingCountTimeout: 10000,    // Sliding window of 10 seconds
-  rollingCountBuckets: 10        // 10 buckets of 1 second each
+  timeout: 6000, // If function takes > 6s, fail
+  errorThresholdPercentage: 50, // Open circuit at 50% failure rate
+  resetTimeout: 30000, // Try again after 30 seconds
+  rollingCountTimeout: 10000, // Sliding window of 10 seconds
+  rollingCountBuckets: 10, // 10 buckets of 1 second each
 };
 
 // Define the protected functions
@@ -87,6 +86,6 @@ module.exports = {
   getStats: () => ({
     getFlight: getFlightBreaker.stats,
     bookSeat: bookSeatBreaker.stats,
-    releaseSeat: releaseSeatBreaker.stats
-  })
+    releaseSeat: releaseSeatBreaker.stats,
+  }),
 };

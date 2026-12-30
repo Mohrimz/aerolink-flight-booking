@@ -32,14 +32,23 @@ router.get('/', async (req, res) => {
     const { email, eventType, bookingId, limit } = req.query;
     let query = 'SELECT * FROM notifications WHERE 1=1';
     const params = [];
-    
-    if (email) { params.push(email); query += ` AND recipient_email = $${params.length}`; }
-    if (eventType) { params.push(eventType); query += ` AND event_type = $${params.length}`; }
-    if (bookingId) { params.push(bookingId); query += ` AND related_booking_id = $${params.length}`; }
-    
+
+    if (email) {
+      params.push(email);
+      query += ` AND recipient_email = $${params.length}`;
+    }
+    if (eventType) {
+      params.push(eventType);
+      query += ` AND event_type = $${params.length}`;
+    }
+    if (bookingId) {
+      params.push(bookingId);
+      query += ` AND related_booking_id = $${params.length}`;
+    }
+
     query += ` ORDER BY sent_at DESC LIMIT $${params.length + 1}`;
     params.push(parseInt(limit) || 50);
-    
+
     const result = await pool.query(query, params);
     res.json({ count: result.rows.length, notifications: result.rows });
   } catch (err) {

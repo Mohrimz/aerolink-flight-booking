@@ -12,7 +12,7 @@ const ENCRYPTION_KEY = process.env.PAYMENT_ENCRYPTION_KEY || 'fallback-key-do-no
  */
 function detectCardBrand(cardNumber) {
   const cleanNumber = cardNumber.replace(/\s/g, '');
-  
+
   if (/^4/.test(cleanNumber)) return 'VISA';
   if (/^5[1-5]/.test(cleanNumber)) return 'MASTERCARD';
   if (/^3[47]/.test(cleanNumber)) return 'AMEX';
@@ -35,10 +35,10 @@ function getLastFourDigits(cardNumber) {
 function isValidCardNumber(cardNumber) {
   const clean = cardNumber.replace(/\s/g, '');
   if (!/^\d{13,19}$/.test(clean)) return false;
-  
+
   let sum = 0;
   let isEven = false;
-  
+
   for (let i = clean.length - 1; i >= 0; i--) {
     let digit = parseInt(clean.charAt(i), 10);
     if (isEven) {
@@ -48,7 +48,7 @@ function isValidCardNumber(cardNumber) {
     sum += digit;
     isEven = !isEven;
   }
-  
+
   return sum % 10 === 0;
 }
 
@@ -82,7 +82,7 @@ function generateTransactionRef() {
 /**
  * Mocked payment processor call.
  * In production: would call Stripe, PayPal, or similar.
- * 
+ *
  * Behavior:
  *   - Card "4242 4242 4242 4242" → always succeeds (test card)
  *   - Card "4000 0000 0000 0002" → always declined (test card)
@@ -90,42 +90,42 @@ function generateTransactionRef() {
  */
 async function processPaymentWithGateway(cardNumber, amount) {
   // Simulate network delay (real gateways take 1-3 seconds)
-  await new Promise(resolve => setTimeout(resolve, 500 + Math.random() * 1000));
-  
+  await new Promise((resolve) => setTimeout(resolve, 500 + Math.random() * 1000));
+
   const clean = cardNumber.replace(/\s/g, '');
-  
+
   // Test card: always succeeds
   if (clean === '4242424242424242') {
     return {
       success: true,
       transactionRef: generateTransactionRef(),
-      processedAt: new Date().toISOString()
+      processedAt: new Date().toISOString(),
     };
   }
-  
+
   // Test card: always declined
   if (clean === '4000000000000002') {
     return {
       success: false,
       error: 'CARD_DECLINED',
-      message: 'Card declined by issuing bank'
+      message: 'Card declined by issuing bank',
     };
   }
-  
+
   // Random 5% failure for realism
   if (Math.random() < 0.05) {
     return {
       success: false,
       error: 'INSUFFICIENT_FUNDS',
-      message: 'Insufficient funds'
+      message: 'Insufficient funds',
     };
   }
-  
+
   // Otherwise, success
   return {
     success: true,
     transactionRef: generateTransactionRef(),
-    processedAt: new Date().toISOString()
+    processedAt: new Date().toISOString(),
   };
 }
 
@@ -137,5 +137,5 @@ module.exports = {
   encryptData,
   decryptData,
   generateTransactionRef,
-  processPaymentWithGateway
+  processPaymentWithGateway,
 };

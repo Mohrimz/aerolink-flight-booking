@@ -24,9 +24,9 @@ const swaggerOptions = {
       title: 'AeroLink Auth Service API',
       version: '1.0.0',
       description: 'Authentication and authorization microservice with JWT + RBAC',
-    }
+    },
   },
-  apis: ['./src/routes/*.js']
+  apis: ['./src/routes/*.js'],
 };
 const swaggerDocs = swaggerJsdoc(swaggerOptions);
 
@@ -34,7 +34,7 @@ const swaggerDocs = swaggerJsdoc(swaggerOptions);
 app.use('/api-docs', swaggerUi.serve, (req, res, next) => {
   const dynamicSpec = {
     ...swaggerDocs,
-    servers: [{ url: `${req.protocol}://${req.get('host')}` }]
+    servers: [{ url: `${req.protocol}://${req.get('host')}` }],
   };
   swaggerUi.setup(dynamicSpec)(req, res, next);
 });
@@ -45,7 +45,7 @@ app.get('/health', (req, res) => {
     status: 'OK',
     service: 'auth-service',
     timestamp: new Date().toISOString(),
-    uptime: process.uptime()
+    uptime: process.uptime(),
   });
 });
 
@@ -58,8 +58,8 @@ app.get('/', (req, res) => {
       register: 'POST /auth/register',
       login: 'POST /auth/login',
       me: 'GET /auth/me (requires Bearer token)',
-      users: 'GET /users (ADMIN only)'
-    }
+      users: 'GET /users (ADMIN only)',
+    },
   });
 });
 

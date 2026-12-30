@@ -49,16 +49,12 @@ export function getApiErrorMessage(error) {
   }
 
   if (Array.isArray(responseData.errors) && responseData.errors.length > 0) {
-    return responseData.errors
-      .map((item) => item.message || item.msg || String(item))
-      .join(', ');
+    return responseData.errors.map((item) => item.message || item.msg || String(item)).join(', ');
   }
 
   // Joi-style validation responses: { error: 'Validation failed', details: [{ field, message }] }
   if (Array.isArray(responseData.details) && responseData.details.length > 0) {
-    return responseData.details
-      .map((item) => item.message || item.msg || String(item))
-      .join(', ');
+    return responseData.details.map((item) => item.message || item.msg || String(item)).join(', ');
   }
 
   if (responseData.error) {

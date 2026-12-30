@@ -14,9 +14,9 @@ async function connect() {
     connection = await amqp.connect(RABBITMQ_URL);
     channel = await connection.createChannel();
     await channel.assertExchange(EXCHANGE_NAME, 'topic', { durable: true });
-    
+
     console.log('Connected to RabbitMQ (publisher)');
-    
+
     connection.on('close', () => {
       console.log('RabbitMQ connection closed, reconnecting in 5s...');
       channel = null;
@@ -33,14 +33,14 @@ async function publishEvent(routingKey, payload) {
     console.warn(`Channel not ready, dropping event: ${routingKey}`);
     return;
   }
-  
+
   try {
     const message = Buffer.from(JSON.stringify(payload));
     channel.publish(EXCHANGE_NAME, routingKey, message, {
       persistent: true,
-      timestamp: Date.now()
+      timestamp: Date.now(),
     });
-    
+
     console.log(`Published event: ${routingKey}`);
   } catch (err) {
     console.error(`Failed to publish ${routingKey}:`, err.message);

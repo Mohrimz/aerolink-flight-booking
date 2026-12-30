@@ -17,39 +17,39 @@ let isConnected = false;
 async function connectWithRetry() {
   const maxRetries = 10;
   let attempts = 0;
-  
+
   while (attempts < maxRetries) {
     try {
       console.log(`Connecting to RabbitMQ (attempt ${attempts + 1}/${maxRetries})...`);
       connection = await amqp.connect(RABBITMQ_URL);
       channel = await connection.createChannel();
-      
+
       // Assert exchange (will create if doesn't exist)
       await channel.assertExchange(EXCHANGE_NAME, 'topic', { durable: true });
-      
+
       console.log('Connected to RabbitMQ');
       isConnected = true;
-      
+
       // Handle connection drops
       connection.on('close', () => {
         console.log('RabbitMQ connection closed, reconnecting in 5s...');
         isConnected = false;
         setTimeout(connectWithRetry, 5000);
       });
-      
+
       connection.on('error', (err) => {
         console.error('RabbitMQ error:', err.message);
         isConnected = false;
       });
-      
+
       return channel;
     } catch (err) {
       attempts++;
       console.log(`RabbitMQ connection failed: ${err.message}. Retrying in 5s...`);
-      await new Promise(resolve => setTimeout(resolve, 5000));
+      await new Promise((resolve) => setTimeout(resolve, 5000));
     }
   }
-  
+
   throw new Error('Failed to connect to RabbitMQ after multiple attempts');
 }
 
@@ -60,30 +60,30 @@ async function subscribeToEvent(routingKey, handler) {
   if (!channel) {
     throw new Error('RabbitMQ channel not initialized');
   }
-  
+
   // Create a durable queue for this service
   const queueName = `notification-service.${routingKey}`;
   const queue = await channel.assertQueue(queueName, { durable: true });
-  
+
   // Bind queue to exchange with routing key
   await channel.bindQueue(queue.queue, EXCHANGE_NAME, routingKey);
-  
+
   console.log(`Subscribed to event: ${routingKey}`);
-  
+
   // Consume messages
   channel.consume(queue.queue, async (msg) => {
     if (msg === null) return;
-    
+
     try {
       const eventData = JSON.parse(msg.content.toString());
       console.log(`Received event: ${routingKey}`, JSON.stringify(eventData, null, 2));
-      
+
       await handler(eventData);
-      
-      channel.ack(msg);  // Acknowledge message
+
+      channel.ack(msg); // Acknowledge message
     } catch (err) {
       console.error(`Error processing ${routingKey}:`, err.message);
-      channel.nack(msg, false, false);  // Don't requeue malformed messages
+      channel.nack(msg, false, false); // Don't requeue malformed messages
     }
   });
 }
@@ -100,7 +100,7 @@ async function handleBookingCreated(event) {
     eventType: 'booking.created',
     relatedBookingId: event.bookingId,
     relatedFlightId: event.flightId,
-    payload: event
+    payload: event,
   });
 }
 
@@ -111,7 +111,7 @@ async function handleBookingCancelled(event) {
     body: `Hi ${event.passengerName},\n\nYour booking has been cancelled.\n\nBooking ID: ${event.bookingId}\n\nIf you paid for this booking, a refund will be processed within 3-5 business days.\n\nAeroLink Airways`,
     eventType: 'booking.cancelled',
     relatedBookingId: event.bookingId,
-    payload: event
+    payload: event,
   });
 }
 
@@ -122,7 +122,7 @@ async function handlePaymentSuccessful(event) {
     body: `Payment received!\n\nAmount: $${event.amount} ${event.currency}\nCard: ${event.cardBrand} ****${event.cardLastFour}\nTransaction Ref: ${event.transactionRef}\nBooking: ${event.bookingId}\n\nThank you!`,
     eventType: 'payment.successful',
     relatedBookingId: event.bookingId,
-    payload: event
+    payload: event,
   });
 }
 
@@ -133,21 +133,21 @@ async function handlePaymentFailed(event) {
     body: `We were unable to process your payment.\n\nReason: ${event.failureReason}\nBooking: ${event.bookingId}\n\nPlease try again with a different payment method.`,
     eventType: 'payment.failed',
     relatedBookingId: event.bookingId,
-    payload: event
+    payload: event,
   });
 }
 
 async function handleFlightUpdated(event) {
   // Broadcast to the flight's passenger list
   console.log(`Broadcasting flight update for ${event.flightNumber}: ${event.changes.join(', ')}`);
-  
+
   await sendEmail({
-    to: 'passengers@example.com',  // distribution list for the flight
+    to: 'passengers@example.com', // distribution list for the flight
     subject: `Flight Update - ${event.flightNumber}`,
     body: `Your flight ${event.flightNumber} has been updated.\n\nChanges: ${event.changes.join(', ')}\n\nPlease check your booking details.`,
     eventType: 'flight.updated',
     relatedFlightId: event.flightId,
-    payload: event
+    payload: event,
   });
 }
 
@@ -158,7 +158,7 @@ async function handleFlightCancelled(event) {
     body: `Unfortunately, flight ${event.flightNumber} has been cancelled.\n\nWe apologize for the inconvenience. Our team will contact you shortly with rebooking options.\n\nAeroLink Airways`,
     eventType: 'flight.cancelled',
     relatedFlightId: event.flightId,
-    payload: event
+    payload: event,
   });
 }
 
@@ -175,26 +175,26 @@ async function handleBaggageCheckedIn(event) {
     eventType: 'baggage.checkedin',
     relatedBookingId: event.bookingId,
     relatedFlightId: event.flightId,
-    payload: event
+    payload: event,
   });
 }
 
 async function handleBaggageStatusUpdated(event) {
   // Only notify on important status changes (not every scan)
   const importantStatuses = ['LOADED', 'ARRIVED', 'LOST', 'COLLECTED'];
-  
+
   if (!importantStatuses.includes(event.newStatus)) {
     console.log(`Baggage ${event.tagId}: ${event.previousStatus} → ${event.newStatus} (skipping notification)`);
     return;
   }
-  
+
   const statusMessages = {
     LOADED: 'Your bag is now on the aircraft!',
     ARRIVED: 'Your bag has arrived at the destination!',
     COLLECTED: 'Your bag has been collected. Have a great day!',
-    LOST: 'Your bag has been flagged as missing. Our team is investigating.'
+    LOST: 'Your bag has been flagged as missing. Our team is investigating.',
   };
-  
+
   await sendEmail({
     to: event.passengerEmail,
     subject: `Baggage Update - ${event.tagId}`,
@@ -202,7 +202,7 @@ async function handleBaggageStatusUpdated(event) {
     eventType: 'baggage.status_updated',
     relatedBookingId: event.bookingId,
     relatedFlightId: event.flightId,
-    payload: event
+    payload: event,
   });
 }
 
@@ -212,7 +212,7 @@ async function handleBaggageStatusUpdated(event) {
 
 async function startConsumers() {
   await connectWithRetry();
-  
+
   // Register all event subscriptions
   await subscribeToEvent('booking.created', handleBookingCreated);
   await subscribeToEvent('booking.cancelled', handleBookingCancelled);
@@ -223,7 +223,7 @@ async function startConsumers() {
   await subscribeToEvent('seat.booked', handleSeatBooked);
   await subscribeToEvent('baggage.checkedin', handleBaggageCheckedIn);
   await subscribeToEvent('baggage.status_updated', handleBaggageStatusUpdated);
-  
+
   console.log('All event consumers active. Listening for events...');
 }
 

@@ -20,11 +20,12 @@ pool.on('error', (err) => {
   console.error('Unexpected database pool error:', err);
 });
 
-pool.query('SELECT NOW()')
-  .then(result => {
+pool
+  .query('SELECT NOW()')
+  .then((result) => {
     console.log('Connected to PostgreSQL at', result.rows[0].now);
   })
-  .catch(err => {
+  .catch((err) => {
     console.error('Failed to connect to PostgreSQL:', err.message);
   });
 

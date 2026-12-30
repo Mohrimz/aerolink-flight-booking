@@ -1,4 +1,4 @@
-"use client";
+'use client';
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -62,8 +62,8 @@ export default function Navbar() {
                       active
                         ? 'bg-ink text-white'
                         : link.admin
-                        ? 'text-brand-700 hover:bg-brand-50 hover:text-brand-800'
-                        : 'text-ink-soft hover:bg-sand-deep hover:text-ink'
+                          ? 'text-brand-700 hover:bg-brand-50 hover:text-brand-800'
+                          : 'text-ink-soft hover:bg-sand-deep hover:text-ink'
                     }`}
                   >
                     <span className="inline-flex items-center gap-2">
@@ -127,8 +127,8 @@ export default function Navbar() {
                   pathname === link.href
                     ? 'bg-ink text-white'
                     : link.admin
-                    ? 'bg-brand-50 text-brand-700'
-                    : 'bg-white text-ink-soft'
+                      ? 'bg-brand-50 text-brand-700'
+                      : 'bg-white text-ink-soft'
                 }`}
               >
                 {link.icon ? <link.icon className="h-4 w-4" /> : null}

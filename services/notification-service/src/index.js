@@ -21,16 +21,16 @@ const swaggerOptions = {
       title: 'AeroLink Notification Service API',
       version: '1.0.0',
       description: 'Event-driven notification service. Listens to RabbitMQ events.',
-    }
+    },
   },
-  apis: ['./src/routes/*.js']
+  apis: ['./src/routes/*.js'],
 };
 const swaggerDocs = swaggerJsdoc(swaggerOptions);
 
 app.use('/api-docs', swaggerUi.serve, (req, res, next) => {
   const dynamicSpec = {
     ...swaggerDocs,
-    servers: [{ url: `${req.protocol}://${req.get('host')}` }]
+    servers: [{ url: `${req.protocol}://${req.get('host')}` }],
   };
   swaggerUi.setup(dynamicSpec)(req, res, next);
 });
@@ -41,7 +41,7 @@ app.get('/health', (req, res) => {
     service: 'notification-service',
     timestamp: new Date().toISOString(),
     rabbitmq: isHealthy() ? 'connected' : 'disconnected',
-    uptime: process.uptime()
+    uptime: process.uptime(),
   });
 });
 
@@ -51,10 +51,14 @@ app.get('/', (req, res) => {
     version: '1.0.0',
     documentation: '/api-docs',
     subscribedEvents: [
-      'booking.created', 'booking.cancelled',
-      'payment.successful', 'payment.failed',
-      'flight.updated', 'flight.cancelled', 'seat.booked'
-    ]
+      'booking.created',
+      'booking.cancelled',
+      'payment.successful',
+      'payment.failed',
+      'flight.updated',
+      'flight.cancelled',
+      'seat.booked',
+    ],
   });
 });
 
@@ -73,7 +77,7 @@ if (require.main === module) {
     console.log('Notification Service running on port ' + PORT);
   });
 
-  startConsumers().catch(err => {
+  startConsumers().catch((err) => {
     console.error('Failed to start event consumers:', err.message);
   });
 }

@@ -81,7 +81,7 @@ describe('PCI-DSS data minimisation', () => {
   test('encrypt then decrypt round-trips the original value', () => {
     const secret = 'sensitive-temp-data';
     const enc = encryptData(secret);
-    expect(enc).not.toBe(secret);          // it's actually encrypted
+    expect(enc).not.toBe(secret); // it's actually encrypted
     expect(decryptData(enc)).toBe(secret); // and recoverable
   });
 });
@@ -121,9 +121,13 @@ describe('POST /payments validation', () => {
   test('rejects a card that fails Luhn (400)', async () => {
     pool.query.mockResolvedValueOnce({ rows: [] }); // idempotency check (none)
     const res = await request(app).post('/payments').send({
-      bookingId: 'BK00001', amount: 100, currency: 'USD',
-      cardNumber: '1234 5678 9012 3456', cardHolder: 'Test User',
-      cardExpiry: '12/28', cardCvv: '123',
+      bookingId: 'BK00001',
+      amount: 100,
+      currency: 'USD',
+      cardNumber: '1234 5678 9012 3456',
+      cardHolder: 'Test User',
+      cardExpiry: '12/28',
+      cardCvv: '123',
     });
     expect(res.statusCode).toBe(400);
     expect(res.body.error).toBe('Invalid card number');
@@ -134,19 +138,30 @@ describe('POST /payments processing', () => {
   test('processes a successful payment with the success test card (201)', async () => {
     pool.query.mockReset();
     pool.query
-      .mockResolvedValueOnce({ rows: [] })                // idempotency: none found
-      .mockResolvedValueOnce({ rows: [{ count: '0' }] })  // count for ID
-      .mockResolvedValueOnce({                            // INSERT RETURNING
-        rows: [{
-          id: 'PAY00001', booking_id: 'BK00001', amount: 100, status: 'COMPLETED',
-          card_last_four: '4242', card_brand: 'VISA',
-        }],
+      .mockResolvedValueOnce({ rows: [] }) // idempotency: none found
+      .mockResolvedValueOnce({ rows: [{ count: '0' }] }) // count for ID
+      .mockResolvedValueOnce({
+        // INSERT RETURNING
+        rows: [
+          {
+            id: 'PAY00001',
+            booking_id: 'BK00001',
+            amount: 100,
+            status: 'COMPLETED',
+            card_last_four: '4242',
+            card_brand: 'VISA',
+          },
+        ],
       });
 
     const res = await request(app).post('/payments').send({
-      bookingId: 'BK00001', amount: 100, currency: 'USD',
-      cardNumber: '4242 4242 4242 4242', cardHolder: 'Test User',
-      cardExpiry: '12/28', cardCvv: '123',
+      bookingId: 'BK00001',
+      amount: 100,
+      currency: 'USD',
+      cardNumber: '4242 4242 4242 4242',
+      cardHolder: 'Test User',
+      cardExpiry: '12/28',
+      cardCvv: '123',
       idempotencyKey: 'success-key-000001',
     });
 
@@ -159,14 +174,18 @@ describe('POST /payments processing', () => {
   test('declines the decline-test card (402)', async () => {
     pool.query.mockReset();
     pool.query
-      .mockResolvedValueOnce({ rows: [] })                // idempotency
-      .mockResolvedValueOnce({ rows: [{ count: '0' }] })  // count
-      .mockResolvedValueOnce({});                         // INSERT failed payment
+      .mockResolvedValueOnce({ rows: [] }) // idempotency
+      .mockResolvedValueOnce({ rows: [{ count: '0' }] }) // count
+      .mockResolvedValueOnce({}); // INSERT failed payment
 
     const res = await request(app).post('/payments').send({
-      bookingId: 'BK00001', amount: 100, currency: 'USD',
-      cardNumber: '4000 0000 0000 0002', cardHolder: 'Test User',
-      cardExpiry: '12/28', cardCvv: '123',
+      bookingId: 'BK00001',
+      amount: 100,
+      currency: 'USD',
+      cardNumber: '4000 0000 0000 0002',
+      cardHolder: 'Test User',
+      cardExpiry: '12/28',
+      cardCvv: '123',
       idempotencyKey: 'decline-key-00001',
     });
 
@@ -181,9 +200,14 @@ describe('POST /payments processing', () => {
     });
 
     const res = await request(app).post('/payments').send({
-      bookingId: 'BK00001', amount: 100, currency: 'USD',
-      cardNumber: '4242 4242 4242 4242', cardHolder: 'Test User',
-      cardExpiry: '12/28', cardCvv: '123', idempotencyKey: 'unique-key-12345',
+      bookingId: 'BK00001',
+      amount: 100,
+      currency: 'USD',
+      cardNumber: '4242 4242 4242 4242',
+      cardHolder: 'Test User',
+      cardExpiry: '12/28',
+      cardCvv: '123',
+      idempotencyKey: 'unique-key-12345',
     });
 
     expect(res.statusCode).toBe(200);
@@ -197,9 +221,14 @@ describe('POST /payments processing', () => {
     });
 
     const res = await request(app).post('/payments').send({
-      bookingId: 'BK00001', amount: 100, currency: 'USD',
-      cardNumber: '4000 0000 0000 0002', cardHolder: 'Test User',
-      cardExpiry: '12/28', cardCvv: '123', idempotencyKey: 'declined-key-12345',
+      bookingId: 'BK00001',
+      amount: 100,
+      currency: 'USD',
+      cardNumber: '4000 0000 0000 0002',
+      cardHolder: 'Test User',
+      cardExpiry: '12/28',
+      cardCvv: '123',
+      idempotencyKey: 'declined-key-12345',
     });
 
     expect(res.statusCode).toBe(402);
@@ -223,7 +252,8 @@ describe('POST /payments/:id/refund', () => {
     pool.query
       .mockResolvedValueOnce({ rows: payment ? [payment] : [] })
       .mockImplementationOnce((sql, [refundedAmount, status, id]) =>
-        Promise.resolve({ rows: [{ id, status, refunded_amount: refundedAmount }] }));
+        Promise.resolve({ rows: [{ id, status, refunded_amount: refundedAmount }] })
+      );
   };
 
   test('refunds the full amount when none is given', async () => {

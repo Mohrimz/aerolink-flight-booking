@@ -150,7 +150,10 @@ describe('requireAuth middleware', () => {
 describe('POST /auth/register', () => {
   test('rejects invalid input (400) — weak password', async () => {
     const res = await request(app).post('/auth/register').send({
-      email: 'bad', password: '123', firstName: 'A', lastName: 'B',
+      email: 'bad',
+      password: '123',
+      firstName: 'A',
+      lastName: 'B',
     });
     expect(res.statusCode).toBe(400);
     expect(res.body.error).toBe('Validation failed');
@@ -160,8 +163,10 @@ describe('POST /auth/register', () => {
     pool.query.mockResolvedValueOnce({ rows: [{ id: 'USR00001' }] }); // existing user found
 
     const res = await request(app).post('/auth/register').send({
-      email: 'taken@aerolink.com', password: 'SecurePass123',
-      firstName: 'Rimzan', lastName: 'Mohamed',
+      email: 'taken@aerolink.com',
+      password: 'SecurePass123',
+      firstName: 'Rimzan',
+      lastName: 'Mohamed',
     });
     expect(res.statusCode).toBe(409);
     expect(res.body.error).toBe('Email already registered');
@@ -169,19 +174,27 @@ describe('POST /auth/register', () => {
 
   test('registers a new user (201) and does not return the password hash', async () => {
     pool.query
-      .mockResolvedValueOnce({ rows: [] })                  // no existing user
-      .mockResolvedValueOnce({ rows: [{ count: '5' }] })    // count for ID generation
-      .mockResolvedValueOnce({                              // INSERT RETURNING
-        rows: [{
-          id: 'USR00006', email: 'new@aerolink.com',
-          first_name: 'New', last_name: 'User', role: 'CUSTOMER',
-          created_at: new Date().toISOString(),
-        }],
+      .mockResolvedValueOnce({ rows: [] }) // no existing user
+      .mockResolvedValueOnce({ rows: [{ count: '5' }] }) // count for ID generation
+      .mockResolvedValueOnce({
+        // INSERT RETURNING
+        rows: [
+          {
+            id: 'USR00006',
+            email: 'new@aerolink.com',
+            first_name: 'New',
+            last_name: 'User',
+            role: 'CUSTOMER',
+            created_at: new Date().toISOString(),
+          },
+        ],
       });
 
     const res = await request(app).post('/auth/register').send({
-      email: 'new@aerolink.com', password: 'SecurePass123',
-      firstName: 'New', lastName: 'User',
+      email: 'new@aerolink.com',
+      password: 'SecurePass123',
+      firstName: 'New',
+      lastName: 'User',
     });
     expect(res.statusCode).toBe(201);
     expect(res.body.user.email).toBe('new@aerolink.com');
@@ -194,7 +207,8 @@ describe('POST /auth/login', () => {
     pool.query.mockResolvedValueOnce({ rows: [] }); // no user
 
     const res = await request(app).post('/auth/login').send({
-      email: 'ghost@aerolink.com', password: 'SecurePass123',
+      email: 'ghost@aerolink.com',
+      password: 'SecurePass123',
     });
     expect(res.statusCode).toBe(401);
     expect(res.body.error).toBe('Invalid credentials');
@@ -203,12 +217,12 @@ describe('POST /auth/login', () => {
   test('returns 401 for wrong password', async () => {
     const hash = await bcrypt.hash('CorrectPass123', 10);
     pool.query.mockResolvedValueOnce({
-      rows: [{ id: 'USR1', email: 'u@a.com', password_hash: hash, role: 'CUSTOMER',
-               first_name: 'U', last_name: 'A' }],
+      rows: [{ id: 'USR1', email: 'u@a.com', password_hash: hash, role: 'CUSTOMER', first_name: 'U', last_name: 'A' }],
     });
 
     const res = await request(app).post('/auth/login').send({
-      email: 'u@a.com', password: 'WrongPass123',
+      email: 'u@a.com',
+      password: 'WrongPass123',
     });
     expect(res.statusCode).toBe(401);
   });
@@ -216,15 +230,18 @@ describe('POST /auth/login', () => {
   test('returns tokens for valid credentials', async () => {
     const hash = await bcrypt.hash('SecurePass123', 10);
     pool.query
-      .mockResolvedValueOnce({                               // SELECT user
-        rows: [{ id: 'USR1', email: 'u@a.com', password_hash: hash, role: 'CUSTOMER',
-                 first_name: 'U', last_name: 'A' }],
+      .mockResolvedValueOnce({
+        // SELECT user
+        rows: [
+          { id: 'USR1', email: 'u@a.com', password_hash: hash, role: 'CUSTOMER', first_name: 'U', last_name: 'A' },
+        ],
       })
-      .mockResolvedValueOnce({})                             // INSERT refresh token
-      .mockResolvedValueOnce({});                            // UPDATE last_login_at
+      .mockResolvedValueOnce({}) // INSERT refresh token
+      .mockResolvedValueOnce({}); // UPDATE last_login_at
 
     const res = await request(app).post('/auth/login').send({
-      email: 'u@a.com', password: 'SecurePass123',
+      email: 'u@a.com',
+      password: 'SecurePass123',
     });
     expect(res.statusCode).toBe(200);
     expect(res.body.accessToken).toBeDefined();

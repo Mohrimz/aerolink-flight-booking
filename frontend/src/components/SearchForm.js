@@ -12,12 +12,12 @@ export default function SearchForm() {
   const [formData, setFormData] = useState({
     origin: '',
     destination: '',
-    date: ''
+    date: '',
   });
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
+    setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
   const handleSubmit = (e) => {
@@ -70,13 +70,7 @@ export default function SearchForm() {
         </div>
         <div>
           <label className="mb-2 block text-sm font-semibold text-ink">Date</label>
-          <input
-            type="date"
-            name="date"
-            value={formData.date}
-            onChange={handleChange}
-            className={inputClass}
-          />
+          <input type="date" name="date" value={formData.date} onChange={handleChange} className={inputClass} />
         </div>
       </div>
 

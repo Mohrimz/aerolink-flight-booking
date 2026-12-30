@@ -13,15 +13,20 @@ const Joi = require('joi');
 // ============================================================
 
 const checkinSchema = Joi.object({
-  weightKg: Joi.number().positive().max(50).required()
+  weightKg: Joi.number()
+    .positive()
+    .max(50)
+    .required()
     .messages({ 'number.max': 'Single bag cannot exceed 50kg (airline limit)' }),
   baggageType: Joi.string().valid('CHECKED', 'CARRY_ON', 'OVERSIZED').default('CHECKED'),
-  currentLocation: Joi.string().max(100).optional()
+  currentLocation: Joi.string().max(100).optional(),
 });
 
 const statusUpdateSchema = Joi.object({
-  status: Joi.string().valid('CHECKED_IN', 'SECURITY_SCAN', 'LOADED', 'IN_TRANSIT', 'ARRIVED', 'COLLECTED', 'LOST').required(),
-  currentLocation: Joi.string().max(100).optional()
+  status: Joi.string()
+    .valid('CHECKED_IN', 'SECURITY_SCAN', 'LOADED', 'IN_TRANSIT', 'ARRIVED', 'COLLECTED', 'LOST')
+    .required(),
+  currentLocation: Joi.string().max(100).optional(),
 });
 
 function validate(schema) {
@@ -30,7 +35,7 @@ function validate(schema) {
     if (error) {
       return res.status(400).json({
         error: 'Validation failed',
-        details: error.details.map(d => ({ field: d.path.join('.'), message: d.message }))
+        details: error.details.map((d) => ({ field: d.path.join('.'), message: d.message })),
       });
     }
     req.body = value;
@@ -75,29 +80,26 @@ function validate(schema) {
 router.post('/bookings/:bookingId/baggage', validate(checkinSchema), async (req, res) => {
   const { bookingId } = req.params;
   const { weightKg, baggageType, currentLocation } = req.body;
-  
+
   try {
     // Verify booking exists and is confirmed
     const bookingResult = await pool.query('SELECT * FROM bookings WHERE id = $1', [bookingId]);
     if (bookingResult.rows.length === 0) {
       return res.status(404).json({ error: 'Booking not found' });
     }
-    
+
     const booking = bookingResult.rows[0];
     if (booking.status !== 'CONFIRMED' && booking.status !== 'CHECKED_IN') {
-      return res.status(400).json({ 
-        error: `Cannot check in baggage - booking status is ${booking.status}` 
+      return res.status(400).json({
+        error: `Cannot check in baggage - booking status is ${booking.status}`,
       });
     }
-    
+
     // Generate unique tag ID (real-world format: AIRLINE+FLIGHT+SEQUENCE)
-    const countResult = await pool.query(
-      'SELECT COUNT(*) FROM baggage WHERE flight_id = $1',
-      [booking.flight_id]
-    );
+    const countResult = await pool.query('SELECT COUNT(*) FROM baggage WHERE flight_id = $1', [booking.flight_id]);
     const sequence = String(parseInt(countResult.rows[0].count) + 1).padStart(3, '0');
     const tagId = `BAG-${booking.flight_number}-${sequence}`;
-    
+
     // Insert baggage record
     const result = await pool.query(
       `INSERT INTO baggage 
@@ -106,10 +108,10 @@ router.post('/bookings/:bookingId/baggage', validate(checkinSchema), async (req,
        RETURNING *`,
       [tagId, bookingId, booking.flight_id, weightKg, baggageType, currentLocation || 'Check-in Counter']
     );
-    
+
     const baggage = result.rows[0];
     console.log(`Baggage ${tagId} checked in for booking ${bookingId} (${weightKg}kg)`);
-    
+
     // Publish event for Notification Service
     await publishEvent('baggage.checkedin', {
       tagId,
@@ -119,13 +121,13 @@ router.post('/bookings/:bookingId/baggage', validate(checkinSchema), async (req,
       passengerName: booking.passenger_name,
       passengerEmail: booking.passenger_email,
       weightKg,
-      checkedInAt: baggage.checked_in_at
+      checkedInAt: baggage.checked_in_at,
     });
-    
+
     res.status(201).json({
       message: 'Baggage checked in successfully',
       baggage,
-      note: `Please keep your tag ID safe: ${tagId}`
+      note: `Please keep your tag ID safe: ${tagId}`,
     });
   } catch (err) {
     console.error('Baggage check-in error:', err.message);
@@ -154,16 +156,15 @@ router.post('/bookings/:bookingId/baggage', validate(checkinSchema), async (req,
  */
 router.get('/bookings/:bookingId/baggage', async (req, res) => {
   try {
-    const result = await pool.query(
-      'SELECT * FROM baggage WHERE booking_id = $1 ORDER BY checked_in_at',
-      [req.params.bookingId]
-    );
-    
+    const result = await pool.query('SELECT * FROM baggage WHERE booking_id = $1 ORDER BY checked_in_at', [
+      req.params.bookingId,
+    ]);
+
     res.json({
       bookingId: req.params.bookingId,
       count: result.rows.length,
       totalWeightKg: result.rows.reduce((sum, b) => sum + parseFloat(b.weight_kg || 0), 0),
-      baggage: result.rows
+      baggage: result.rows,
     });
   } catch (err) {
     res.status(500).json({ error: 'Database error', message: err.message });
@@ -199,11 +200,11 @@ router.get('/baggage/:tagId', async (req, res) => {
        WHERE b.tag_id = $1`,
       [req.params.tagId]
     );
-    
+
     if (result.rows.length === 0) {
       return res.status(404).json({ error: 'Baggage not found' });
     }
-    
+
     res.json(result.rows[0]);
   } catch (err) {
     res.status(500).json({ error: 'Database error', message: err.message });
@@ -236,7 +237,7 @@ router.get('/baggage/:tagId', async (req, res) => {
  *             type: object
  *             required: [status]
  *             properties:
- *               status: 
+ *               status:
  *                 type: string
  *                 enum: [CHECKED_IN, SECURITY_SCAN, LOADED, IN_TRANSIT, ARRIVED, COLLECTED, LOST]
  *                 example: LOADED
@@ -250,7 +251,7 @@ router.get('/baggage/:tagId', async (req, res) => {
 router.put('/baggage/:tagId/status', validate(statusUpdateSchema), async (req, res) => {
   const { tagId } = req.params;
   const { status, currentLocation } = req.body;
-  
+
   try {
     // Get current state for the event
     const beforeResult = await pool.query(
@@ -260,13 +261,13 @@ router.put('/baggage/:tagId/status', validate(statusUpdateSchema), async (req, r
        WHERE b.tag_id = $1`,
       [tagId]
     );
-    
+
     if (beforeResult.rows.length === 0) {
       return res.status(404).json({ error: 'Baggage not found' });
     }
-    
+
     const before = beforeResult.rows[0];
-    
+
     // Update status
     const result = await pool.query(
       `UPDATE baggage 
@@ -275,10 +276,10 @@ router.put('/baggage/:tagId/status', validate(statusUpdateSchema), async (req, r
        RETURNING *`,
       [status, currentLocation || before.current_location, tagId]
     );
-    
+
     const updated = result.rows[0];
     console.log(`${tagId}: ${before.status} → ${status} @ ${currentLocation || 'unchanged'}`);
-    
+
     // Publish event for Notification Service
     await publishEvent('baggage.status_updated', {
       tagId,
@@ -290,13 +291,13 @@ router.put('/baggage/:tagId/status', validate(statusUpdateSchema), async (req, r
       previousStatus: before.status,
       newStatus: status,
       currentLocation: currentLocation || before.current_location,
-      scannedAt: updated.last_scanned_at
+      scannedAt: updated.last_scanned_at,
     });
-    
+
     res.json({
       message: 'Baggage status updated',
       previousStatus: before.status,
-      baggage: updated
+      baggage: updated,
     });
   } catch (err) {
     console.error('Baggage status update error:', err.message);

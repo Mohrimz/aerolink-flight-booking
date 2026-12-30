@@ -36,11 +36,14 @@ export default function FlightsResults({ searchParams = {} }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const filters = useMemo(() => ({
-    origin: (searchParams.origin || '').trim().toLowerCase(),
-    destination: (searchParams.destination || '').trim().toLowerCase(),
-    date: searchParams.date || '',
-  }), [searchParams]);
+  const filters = useMemo(
+    () => ({
+      origin: (searchParams.origin || '').trim().toLowerCase(),
+      destination: (searchParams.destination || '').trim().toLowerCase(),
+      date: searchParams.date || '',
+    }),
+    [searchParams]
+  );
 
   useEffect(() => {
     const fetchFlights = async () => {
@@ -75,7 +78,9 @@ export default function FlightsResults({ searchParams = {} }) {
       <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
         <div className="mb-6 flex flex-col gap-3">
           <p className="text-xs font-semibold uppercase tracking-[0.24em] text-brand-600">Flights</p>
-          <h1 className="font-display text-3xl font-semibold tracking-tight text-ink sm:text-4xl">Find your next flight</h1>
+          <h1 className="font-display text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
+            Find your next flight
+          </h1>
           <p className="max-w-2xl text-sm leading-6 text-ink-muted sm:text-base">
             Browse live AeroLink inventory and book in a few taps.
           </p>

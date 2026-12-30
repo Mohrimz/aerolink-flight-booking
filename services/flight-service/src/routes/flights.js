@@ -67,7 +67,7 @@ router.get('/', async (req, res) => {
     const result = await pool.query(query, params);
     res.json({
       count: result.rows.length,
-      flights: result.rows
+      flights: result.rows,
     });
   } catch (err) {
     console.error('GET /flights error:', err.message);
@@ -133,7 +133,7 @@ router.get('/:id/seats', async (req, res) => {
       totalSeats: f.total_seats,
       availableSeats: f.available_seats,
       occupiedSeats: f.total_seats - f.available_seats,
-      occupancyRate: ((f.total_seats - f.available_seats) / f.total_seats * 100).toFixed(1) + '%'
+      occupancyRate: (((f.total_seats - f.available_seats) / f.total_seats) * 100).toFixed(1) + '%',
     });
   } catch (err) {
     res.status(500).json({ error: 'Database error', message: err.message });
@@ -159,37 +159,36 @@ router.get('/:id/seats', async (req, res) => {
 router.post('/:id/book-seat', async (req, res) => {
   const client = await pool.connect();
   try {
-    await client.query('BEGIN');  // Start transaction
-    
+    await client.query('BEGIN'); // Start transaction
+
     // Lock the row to prevent race conditions (concurrent bookings)
-    const result = await client.query(
-      'SELECT available_seats, flight_number FROM flights WHERE id = $1 FOR UPDATE',
-      [req.params.id]
-    );
-    
+    const result = await client.query('SELECT available_seats, flight_number FROM flights WHERE id = $1 FOR UPDATE', [
+      req.params.id,
+    ]);
+
     if (result.rows.length === 0) {
       await client.query('ROLLBACK');
       return res.status(404).json({ error: 'Flight not found' });
     }
-    
+
     if (result.rows[0].available_seats <= 0) {
       await client.query('ROLLBACK');
       return res.status(400).json({ error: 'No seats available' });
     }
-    
+
     const updated = await client.query(
       'UPDATE flights SET available_seats = available_seats - 1, updated_at = NOW() WHERE id = $1 RETURNING available_seats, flight_number',
       [req.params.id]
     );
-    
+
     await client.query('COMMIT');
-    
+
     console.log(`Seat booked on ${updated.rows[0].flight_number}. Remaining: ${updated.rows[0].available_seats}`);
-    
+
     res.json({
       message: 'Seat reserved successfully',
       flightId: req.params.id,
-      remainingSeats: updated.rows[0].available_seats
+      remainingSeats: updated.rows[0].available_seats,
     });
   } catch (err) {
     await client.query('ROLLBACK');
@@ -227,7 +226,7 @@ router.post('/:id/release-seat', async (req, res) => {
     res.json({
       message: 'Seat released successfully',
       flightId: req.params.id,
-      availableSeats: result.rows[0].available_seats
+      availableSeats: result.rows[0].available_seats,
     });
   } catch (err) {
     res.status(500).json({ error: 'Database error', message: err.message });
@@ -267,30 +266,40 @@ router.post('/:id/release-seat', async (req, res) => {
 router.post('/', async (req, res) => {
   try {
     const { flightNumber, origin, destination, departureTime, arrivalTime, aircraft, totalSeats, price } = req.body;
-    
+
     if (!flightNumber || !origin || !destination || !departureTime || !arrivalTime || !totalSeats || !price) {
       return res.status(400).json({
         error: 'Missing required fields',
-        required: ['flightNumber', 'origin', 'destination', 'departureTime', 'arrivalTime', 'totalSeats', 'price']
+        required: ['flightNumber', 'origin', 'destination', 'departureTime', 'arrivalTime', 'totalSeats', 'price'],
       });
     }
-    
+
     // Check duplicates
     const existing = await pool.query('SELECT id FROM flights WHERE flight_number = $1', [flightNumber.toUpperCase()]);
     if (existing.rows.length > 0) {
       return res.status(409).json({ error: `Flight number ${flightNumber} already exists` });
     }
-    
+
     // Generate next ID
     const countResult = await pool.query('SELECT COUNT(*) FROM flights');
     const newId = `FL${String(parseInt(countResult.rows[0].count) + 1).padStart(3, '0')}`;
-    
+
     const result = await pool.query(
       `INSERT INTO flights (id, flight_number, origin, destination, departure_time, arrival_time, aircraft, total_seats, available_seats, price)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $8, $9) RETURNING *`,
-      [newId, flightNumber.toUpperCase(), origin.toUpperCase(), destination.toUpperCase(), departureTime, arrivalTime, aircraft || 'TBD', totalSeats, price]
+      [
+        newId,
+        flightNumber.toUpperCase(),
+        origin.toUpperCase(),
+        destination.toUpperCase(),
+        departureTime,
+        arrivalTime,
+        aircraft || 'TBD',
+        totalSeats,
+        price,
+      ]
     );
-    
+
     console.log(`New flight created: ${result.rows[0].flight_number}`);
     res.status(201).json({ message: 'Flight created successfully', flight: result.rows[0] });
   } catch (err) {
@@ -328,33 +337,45 @@ router.post('/', async (req, res) => {
 router.put('/:id', async (req, res) => {
   try {
     const { departureTime, arrivalTime, price, status, aircraft } = req.body;
-    
+
     const fields = [];
     const values = [];
     let idx = 1;
-    
-    if (departureTime) { fields.push(`departure_time = $${idx++}`); values.push(departureTime); }
-    if (arrivalTime) { fields.push(`arrival_time = $${idx++}`); values.push(arrivalTime); }
-    if (price !== undefined) { fields.push(`price = $${idx++}`); values.push(price); }
-    if (status) { fields.push(`status = $${idx++}`); values.push(status); }
-    if (aircraft) { fields.push(`aircraft = $${idx++}`); values.push(aircraft); }
-    
+
+    if (departureTime) {
+      fields.push(`departure_time = $${idx++}`);
+      values.push(departureTime);
+    }
+    if (arrivalTime) {
+      fields.push(`arrival_time = $${idx++}`);
+      values.push(arrivalTime);
+    }
+    if (price !== undefined) {
+      fields.push(`price = $${idx++}`);
+      values.push(price);
+    }
+    if (status) {
+      fields.push(`status = $${idx++}`);
+      values.push(status);
+    }
+    if (aircraft) {
+      fields.push(`aircraft = $${idx++}`);
+      values.push(aircraft);
+    }
+
     if (fields.length === 0) {
       return res.status(400).json({ error: 'No update fields provided' });
     }
-    
+
     fields.push(`updated_at = NOW()`);
     values.push(req.params.id);
-    
-    const result = await pool.query(
-      `UPDATE flights SET ${fields.join(', ')} WHERE id = $${idx} RETURNING *`,
-      values
-    );
-    
+
+    const result = await pool.query(`UPDATE flights SET ${fields.join(', ')} WHERE id = $${idx} RETURNING *`, values);
+
     if (result.rows.length === 0) {
       return res.status(404).json({ error: 'Flight not found' });
     }
-    
+
     console.log(`Flight ${result.rows[0].flight_number} updated`);
     res.json({ message: 'Flight updated successfully', flight: result.rows[0] });
   } catch (err) {

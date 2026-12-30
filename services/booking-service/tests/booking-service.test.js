@@ -37,8 +37,11 @@ const validBooking = {
 };
 
 const sampleFlight = {
-  flight_number: 'AL101', origin: 'CMB', destination: 'DXB',
-  departure_time: '2026-09-01T10:00:00Z', price: 450,
+  flight_number: 'AL101',
+  origin: 'CMB',
+  destination: 'DXB',
+  departure_time: '2026-09-01T10:00:00Z',
+  price: 450,
 };
 
 // ============================================================
@@ -46,13 +49,22 @@ const sampleFlight = {
 // ============================================================
 describe('POST /bookings — Saga happy path', () => {
   test('completes all 3 steps: validate flight → reserve seat → create booking', async () => {
-    flightClient.getFlight.mockResolvedValueOnce(sampleFlight);     // Step 1
+    flightClient.getFlight.mockResolvedValueOnce(sampleFlight); // Step 1
     flightClient.bookSeat.mockResolvedValueOnce({ remainingSeats: 49 }); // Step 2
     pool.query
-      .mockResolvedValueOnce({ rows: [{ count: '0' }] })            // count for ID
-      .mockResolvedValueOnce({                                      // INSERT booking
-        rows: [{ id: 'BK00001', flight_id: 'FL001', flight_number: 'AL101',
-                 passenger_name: 'Rimzan Mohamed', status: 'CONFIRMED', total_amount: 450 }],
+      .mockResolvedValueOnce({ rows: [{ count: '0' }] }) // count for ID
+      .mockResolvedValueOnce({
+        // INSERT booking
+        rows: [
+          {
+            id: 'BK00001',
+            flight_id: 'FL001',
+            flight_number: 'AL101',
+            passenger_name: 'Rimzan Mohamed',
+            status: 'CONFIRMED',
+            total_amount: 450,
+          },
+        ],
       });
 
     const res = await request(app).post('/bookings').send(validBooking);
@@ -67,9 +79,13 @@ describe('POST /bookings — Saga happy path', () => {
     // No compensation on the happy path
     expect(flightClient.releaseSeat).not.toHaveBeenCalled();
     // Event published for the notification service
-    expect(publishEvent).toHaveBeenCalledWith('booking.created', expect.objectContaining({
-      bookingId: 'BK00001', flightNumber: 'AL101',
-    }));
+    expect(publishEvent).toHaveBeenCalledWith(
+      'booking.created',
+      expect.objectContaining({
+        bookingId: 'BK00001',
+        flightNumber: 'AL101',
+      })
+    );
   });
 });
 
@@ -78,7 +94,7 @@ describe('POST /bookings — Saga happy path', () => {
 // ============================================================
 describe('POST /bookings — Saga compensation (rollback)', () => {
   test('releases the reserved seat when the booking DB insert fails', async () => {
-    flightClient.getFlight.mockResolvedValueOnce(sampleFlight);     // Step 1 OK
+    flightClient.getFlight.mockResolvedValueOnce(sampleFlight); // Step 1 OK
     flightClient.bookSeat.mockResolvedValueOnce({ remainingSeats: 49 }); // Step 2 OK (seat reserved)
     // Step 3 fails: the COUNT query throws, so booking can't be created
     pool.query.mockRejectedValueOnce(new Error('DB write failed'));
@@ -149,9 +165,12 @@ describe('POST /bookings — failure handling', () => {
 describe('DELETE /bookings/:id — cancellation + seat release', () => {
   test('cancels a booking, releases the seat, and publishes an event', async () => {
     pool.query
-      .mockResolvedValueOnce({ rows: [{ id: 'BK00001', status: 'CONFIRMED',
-        flight_id: 'FL001', passenger_name: 'R', passenger_email: 'r@e.com' }] }) // find
-      .mockResolvedValueOnce({});                                                  // UPDATE cancelled
+      .mockResolvedValueOnce({
+        rows: [
+          { id: 'BK00001', status: 'CONFIRMED', flight_id: 'FL001', passenger_name: 'R', passenger_email: 'r@e.com' },
+        ],
+      }) // find
+      .mockResolvedValueOnce({}); // UPDATE cancelled
     flightClient.releaseSeat.mockResolvedValueOnce({ availableSeats: 50 });
 
     const res = await request(app).delete('/bookings/BK00001');
@@ -159,9 +178,12 @@ describe('DELETE /bookings/:id — cancellation + seat release', () => {
     expect(res.statusCode).toBe(200);
     expect(res.body.seatReleased).toBe(true);
     expect(flightClient.releaseSeat).toHaveBeenCalledWith('FL001');
-    expect(publishEvent).toHaveBeenCalledWith('booking.cancelled', expect.objectContaining({
-      bookingId: 'BK00001',
-    }));
+    expect(publishEvent).toHaveBeenCalledWith(
+      'booking.cancelled',
+      expect.objectContaining({
+        bookingId: 'BK00001',
+      })
+    );
   });
 
   test('returns 404 when cancelling a non-existent booking', async () => {

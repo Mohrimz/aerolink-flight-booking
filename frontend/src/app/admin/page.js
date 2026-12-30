@@ -40,7 +40,8 @@ function toLocalDatetimeInput(iso) {
   return local.toISOString().slice(0, 16);
 }
 
-const modalInputClass = 'min-h-[48px] rounded-2xl border border-sand-line bg-white px-3 py-2 outline-none transition focus:border-brand-400 focus:ring-4 focus:ring-brand-100';
+const modalInputClass =
+  'min-h-[48px] rounded-2xl border border-sand-line bg-white px-3 py-2 outline-none transition focus:border-brand-400 focus:ring-4 focus:ring-brand-100';
 
 const BAGGAGE_STATUSES = ['CHECKED_IN', 'SECURITY_SCAN', 'LOADED', 'IN_TRANSIT', 'ARRIVED', 'COLLECTED', 'LOST'];
 
@@ -288,7 +289,8 @@ export default function AdminPage() {
   const handleRefund = async (payment) => {
     const id = payment.id || payment._id;
     const remaining = Number(payment.amount) - Number(payment.refunded_amount || 0);
-    const ok = typeof window !== 'undefined' &&
+    const ok =
+      typeof window !== 'undefined' &&
       window.confirm(`Refund ${formatCurrency(remaining, payment.currency)} for payment ${id}?`);
     if (!ok) return;
     try {
@@ -314,7 +316,12 @@ export default function AdminPage() {
     { label: 'Flights', value: stats.flightsCount, icon: Plane, tint: 'bg-brand-50 text-brand-600' },
     { label: 'Bookings', value: stats.bookingsCount, icon: Ticket, tint: 'bg-violet-50 text-violet-600' },
     { label: 'Users', value: stats.usersCount, icon: Users, tint: 'bg-emerald-50 text-emerald-600' },
-    { label: 'Revenue', value: formatCurrency(stats.revenue, 'USD'), icon: TrendingUp, tint: 'bg-amber-50 text-amber-600' },
+    {
+      label: 'Revenue',
+      value: formatCurrency(stats.revenue, 'USD'),
+      icon: TrendingUp,
+      tint: 'bg-amber-50 text-amber-600',
+    },
   ];
 
   return (
@@ -347,7 +354,9 @@ export default function AdminPage() {
                 key={t}
                 onClick={() => setActiveTab(t)}
                 className={`shrink-0 rounded-full px-4 py-2 text-xs font-semibold uppercase tracking-[0.18em] transition ${
-                  activeTab === t ? 'bg-ink text-white' : 'border border-sand-line bg-white text-ink-soft hover:bg-sand-deep'
+                  activeTab === t
+                    ? 'bg-ink text-white'
+                    : 'border border-sand-line bg-white text-ink-soft hover:bg-sand-deep'
                 }`}
               >
                 {t}
@@ -393,29 +402,55 @@ export default function AdminPage() {
                   <table className="min-w-full divide-y divide-sand-line">
                     <thead className="bg-sand-deep">
                       <tr>
-                        <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">Flight</th>
-                        <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">Route</th>
-                        <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">Departure</th>
-                        <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">Seats</th>
-                        <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">Price</th>
-                        <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">Actions</th>
+                        <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                          Flight
+                        </th>
+                        <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                          Route
+                        </th>
+                        <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                          Departure
+                        </th>
+                        <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                          Seats
+                        </th>
+                        <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                          Price
+                        </th>
+                        <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                          Actions
+                        </th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-sand-line">
                       {flights.map((f) => (
                         <tr key={f.id || f._id || f.flight_number}>
-                          <td className="whitespace-nowrap px-4 py-3 text-sm font-medium text-ink">{f.flight_number}</td>
-                          <td className="whitespace-nowrap px-4 py-3 text-sm text-ink-soft">{f.origin} → {f.destination}</td>
-                          <td className="whitespace-nowrap px-4 py-3 text-sm text-ink-soft">{formatFlightTime(f.departure_time)}</td>
-                          <td className="px-4 py-3 text-sm text-ink-soft">{f.available_seats}/{f.total_seats}</td>
+                          <td className="whitespace-nowrap px-4 py-3 text-sm font-medium text-ink">
+                            {f.flight_number}
+                          </td>
+                          <td className="whitespace-nowrap px-4 py-3 text-sm text-ink-soft">
+                            {f.origin} → {f.destination}
+                          </td>
+                          <td className="whitespace-nowrap px-4 py-3 text-sm text-ink-soft">
+                            {formatFlightTime(f.departure_time)}
+                          </td>
+                          <td className="px-4 py-3 text-sm text-ink-soft">
+                            {f.available_seats}/{f.total_seats}
+                          </td>
                           <td className="px-4 py-3 text-sm text-ink-soft">{formatCurrency(f.price, 'USD')}</td>
                           <td className="px-4 py-3 text-sm text-ink-soft">
                             <div className="flex items-center gap-2">
-                              <button onClick={() => openEditModal(f)} className="inline-flex items-center gap-1.5 rounded-full border border-sand-line px-3 py-1.5 text-sm transition hover:bg-sand-deep">
+                              <button
+                                onClick={() => openEditModal(f)}
+                                className="inline-flex items-center gap-1.5 rounded-full border border-sand-line px-3 py-1.5 text-sm transition hover:bg-sand-deep"
+                              >
                                 <Edit2 className="h-4 w-4" />
                                 Edit
                               </button>
-                              <button onClick={() => handleRemove(f)} className="inline-flex items-center gap-1.5 rounded-full border border-red-200 px-3 py-1.5 text-sm text-red-700 transition hover:bg-red-50">
+                              <button
+                                onClick={() => handleRemove(f)}
+                                className="inline-flex items-center gap-1.5 rounded-full border border-red-200 px-3 py-1.5 text-sm text-red-700 transition hover:bg-red-50"
+                              >
                                 <Trash2 className="h-4 w-4" />
                                 Remove
                               </button>
@@ -430,18 +465,31 @@ export default function AdminPage() {
                 {/* Mobile: stacked cards */}
                 <div className="mt-4 grid gap-3 sm:hidden">
                   {flights.map((f) => (
-                    <div key={f.id || f._id || f.flight_number} className="rounded-2xl border border-sand-line bg-white p-4 shadow-card">
+                    <div
+                      key={f.id || f._id || f.flight_number}
+                      className="rounded-2xl border border-sand-line bg-white p-4 shadow-card"
+                    >
                       <div className="flex items-center justify-between">
                         <p className="font-display font-semibold text-ink">{f.flight_number}</p>
                         <p className="text-sm font-semibold text-ink">{formatCurrency(f.price, 'USD')}</p>
                       </div>
-                      <p className="mt-1 text-sm text-ink-soft">{f.origin} → {f.destination}</p>
-                      <p className="mt-1 text-sm text-ink-muted">{formatFlightTime(f.departure_time)} • {f.available_seats}/{f.total_seats} seats</p>
+                      <p className="mt-1 text-sm text-ink-soft">
+                        {f.origin} → {f.destination}
+                      </p>
+                      <p className="mt-1 text-sm text-ink-muted">
+                        {formatFlightTime(f.departure_time)} • {f.available_seats}/{f.total_seats} seats
+                      </p>
                       <div className="mt-3 flex gap-2">
-                        <button onClick={() => openEditModal(f)} className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-sand-line px-3 py-2 text-sm transition hover:bg-sand-deep">
+                        <button
+                          onClick={() => openEditModal(f)}
+                          className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-sand-line px-3 py-2 text-sm transition hover:bg-sand-deep"
+                        >
                           <Edit2 className="h-4 w-4" /> Edit
                         </button>
-                        <button onClick={() => handleRemove(f)} className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-red-200 px-3 py-2 text-sm text-red-700 transition hover:bg-red-50">
+                        <button
+                          onClick={() => handleRemove(f)}
+                          className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-red-200 px-3 py-2 text-sm text-red-700 transition hover:bg-red-50"
+                        >
                           <Trash2 className="h-4 w-4" /> Remove
                         </button>
                       </div>
@@ -458,26 +506,49 @@ export default function AdminPage() {
                   <table className="min-w-full divide-y divide-sand-line">
                     <thead className="bg-sand-deep">
                       <tr>
-                        <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">ID</th>
-                        <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">Passenger</th>
-                        <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">Flight</th>
-                        <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">Amount</th>
-                        <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">Status</th>
-                        <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">Baggage</th>
+                        <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                          ID
+                        </th>
+                        <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                          Passenger
+                        </th>
+                        <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                          Flight
+                        </th>
+                        <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                          Amount
+                        </th>
+                        <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                          Status
+                        </th>
+                        <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                          Baggage
+                        </th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-sand-line">
                       {bookings.map((b) => (
                         <tr key={b.id || b._id}>
-                          <td className="whitespace-nowrap px-4 py-3 font-mono text-sm text-ink-soft">{b.id || b._id}</td>
+                          <td className="whitespace-nowrap px-4 py-3 font-mono text-sm text-ink-soft">
+                            {b.id || b._id}
+                          </td>
                           <td className="whitespace-nowrap px-4 py-3 text-sm text-ink-soft">{b.passenger_name}</td>
                           <td className="whitespace-nowrap px-4 py-3 text-sm text-ink-soft">{b.flight_number}</td>
-                          <td className="whitespace-nowrap px-4 py-3 text-sm text-ink-soft">{formatCurrency(b.total_amount, 'USD')}</td>
-                          <td className="px-4 py-3 text-sm">
-                            <span className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-semibold ${statusBadgeClass(b.status)}`}>{b.status}</span>
+                          <td className="whitespace-nowrap px-4 py-3 text-sm text-ink-soft">
+                            {formatCurrency(b.total_amount, 'USD')}
                           </td>
                           <td className="px-4 py-3 text-sm">
-                            <button onClick={() => openBaggageModal(b)} className="inline-flex items-center gap-1.5 rounded-full border border-sand-line px-3 py-1.5 text-sm transition hover:bg-sand-deep">
+                            <span
+                              className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-semibold ${statusBadgeClass(b.status)}`}
+                            >
+                              {b.status}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3 text-sm">
+                            <button
+                              onClick={() => openBaggageModal(b)}
+                              className="inline-flex items-center gap-1.5 rounded-full border border-sand-line px-3 py-1.5 text-sm transition hover:bg-sand-deep"
+                            >
                               <Luggage className="h-4 w-4" />
                               Baggage
                             </button>
@@ -493,11 +564,20 @@ export default function AdminPage() {
                     <div key={b.id || b._id} className="rounded-2xl border border-sand-line bg-white p-4 shadow-card">
                       <div className="flex items-center justify-between gap-3">
                         <p className="font-display font-semibold text-ink">{b.passenger_name}</p>
-                        <span className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-semibold ${statusBadgeClass(b.status)}`}>{b.status}</span>
+                        <span
+                          className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-semibold ${statusBadgeClass(b.status)}`}
+                        >
+                          {b.status}
+                        </span>
                       </div>
-                      <p className="mt-1 text-sm text-ink-soft">{b.flight_number} • {formatCurrency(b.total_amount, 'USD')}</p>
+                      <p className="mt-1 text-sm text-ink-soft">
+                        {b.flight_number} • {formatCurrency(b.total_amount, 'USD')}
+                      </p>
                       <p className="mt-1 break-all font-mono text-xs text-ink-muted">{b.id || b._id}</p>
-                      <button onClick={() => openBaggageModal(b)} className="mt-3 inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border border-sand-line px-3 py-2 text-sm transition hover:bg-sand-deep">
+                      <button
+                        onClick={() => openBaggageModal(b)}
+                        className="mt-3 inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border border-sand-line px-3 py-2 text-sm transition hover:bg-sand-deep"
+                      >
                         <Luggage className="h-4 w-4" /> Manage baggage
                       </button>
                     </div>
@@ -510,7 +590,9 @@ export default function AdminPage() {
               <div>
                 <h2 className="font-display text-lg font-semibold text-ink">Payments</h2>
                 {payments.length === 0 ? (
-                  <div className="mt-4 rounded-2xl border border-sand-line bg-white p-6 text-ink-soft">No payments recorded yet.</div>
+                  <div className="mt-4 rounded-2xl border border-sand-line bg-white p-6 text-ink-soft">
+                    No payments recorded yet.
+                  </div>
                 ) : (
                   <>
                     {/* Desktop / tablet: table with horizontal scroll */}
@@ -518,13 +600,27 @@ export default function AdminPage() {
                       <table className="min-w-full divide-y divide-sand-line">
                         <thead className="bg-sand-deep">
                           <tr>
-                            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">Payment</th>
-                            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">Booking</th>
-                            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">Amount</th>
-                            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">Card</th>
-                            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">Status</th>
-                            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">Refunded</th>
-                            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">Action</th>
+                            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                              Payment
+                            </th>
+                            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                              Booking
+                            </th>
+                            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                              Amount
+                            </th>
+                            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                              Card
+                            </th>
+                            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                              Status
+                            </th>
+                            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                              Refunded
+                            </th>
+                            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                              Action
+                            </th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-sand-line">
@@ -532,17 +628,34 @@ export default function AdminPage() {
                             const refundable = ['COMPLETED', 'PARTIALLY_REFUNDED'].includes(p.status);
                             return (
                               <tr key={p.id || p._id}>
-                                <td className="whitespace-nowrap px-4 py-3 font-mono text-sm text-ink-soft">{p.id || p._id}</td>
-                                <td className="whitespace-nowrap px-4 py-3 font-mono text-sm text-ink-soft">{p.booking_id}</td>
-                                <td className="whitespace-nowrap px-4 py-3 text-sm text-ink-soft">{formatCurrency(p.amount, p.currency)}</td>
-                                <td className="whitespace-nowrap px-4 py-3 text-sm text-ink-soft">{p.card_brand ? `${p.card_brand} ****${p.card_last_four}` : '—'}</td>
-                                <td className="px-4 py-3 text-sm">
-                                  <span className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-semibold ${statusBadgeClass(p.status)}`}>{p.status}</span>
+                                <td className="whitespace-nowrap px-4 py-3 font-mono text-sm text-ink-soft">
+                                  {p.id || p._id}
                                 </td>
-                                <td className="whitespace-nowrap px-4 py-3 text-sm text-ink-soft">{formatCurrency(p.refunded_amount || 0, p.currency)}</td>
+                                <td className="whitespace-nowrap px-4 py-3 font-mono text-sm text-ink-soft">
+                                  {p.booking_id}
+                                </td>
+                                <td className="whitespace-nowrap px-4 py-3 text-sm text-ink-soft">
+                                  {formatCurrency(p.amount, p.currency)}
+                                </td>
+                                <td className="whitespace-nowrap px-4 py-3 text-sm text-ink-soft">
+                                  {p.card_brand ? `${p.card_brand} ****${p.card_last_four}` : '—'}
+                                </td>
+                                <td className="px-4 py-3 text-sm">
+                                  <span
+                                    className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-semibold ${statusBadgeClass(p.status)}`}
+                                  >
+                                    {p.status}
+                                  </span>
+                                </td>
+                                <td className="whitespace-nowrap px-4 py-3 text-sm text-ink-soft">
+                                  {formatCurrency(p.refunded_amount || 0, p.currency)}
+                                </td>
                                 <td className="px-4 py-3 text-sm">
                                   {refundable ? (
-                                    <button onClick={() => handleRefund(p)} className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 px-3 py-1.5 text-sm text-amber-700 transition hover:bg-amber-50">
+                                    <button
+                                      onClick={() => handleRefund(p)}
+                                      className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 px-3 py-1.5 text-sm text-amber-700 transition hover:bg-amber-50"
+                                    >
                                       <RotateCcw className="h-4 w-4" />
                                       Refund
                                     </button>
@@ -562,18 +675,35 @@ export default function AdminPage() {
                       {payments.map((p) => {
                         const refundable = ['COMPLETED', 'PARTIALLY_REFUNDED'].includes(p.status);
                         return (
-                          <div key={p.id || p._id} className="rounded-2xl border border-sand-line bg-white p-4 shadow-card">
+                          <div
+                            key={p.id || p._id}
+                            className="rounded-2xl border border-sand-line bg-white p-4 shadow-card"
+                          >
                             <div className="flex items-center justify-between gap-3">
-                              <p className="inline-flex items-center gap-2 font-display font-semibold text-ink"><CreditCard className="h-4 w-4 text-brand-600" />{formatCurrency(p.amount, p.currency)}</p>
-                              <span className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-semibold ${statusBadgeClass(p.status)}`}>{p.status}</span>
+                              <p className="inline-flex items-center gap-2 font-display font-semibold text-ink">
+                                <CreditCard className="h-4 w-4 text-brand-600" />
+                                {formatCurrency(p.amount, p.currency)}
+                              </p>
+                              <span
+                                className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-semibold ${statusBadgeClass(p.status)}`}
+                              >
+                                {p.status}
+                              </span>
                             </div>
-                            <p className="mt-1 text-sm text-ink-soft">{p.card_brand ? `${p.card_brand} ****${p.card_last_four}` : '—'} • booking {p.booking_id}</p>
+                            <p className="mt-1 text-sm text-ink-soft">
+                              {p.card_brand ? `${p.card_brand} ****${p.card_last_four}` : '—'} • booking {p.booking_id}
+                            </p>
                             <p className="mt-1 break-all font-mono text-xs text-ink-muted">{p.id || p._id}</p>
                             {Number(p.refunded_amount) > 0 ? (
-                              <p className="mt-1 text-xs text-ink-muted">Refunded {formatCurrency(p.refunded_amount, p.currency)}</p>
+                              <p className="mt-1 text-xs text-ink-muted">
+                                Refunded {formatCurrency(p.refunded_amount, p.currency)}
+                              </p>
                             ) : null}
                             {refundable ? (
-                              <button onClick={() => handleRefund(p)} className="mt-3 inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border border-amber-200 px-3 py-2 text-sm text-amber-700 transition hover:bg-amber-50">
+                              <button
+                                onClick={() => handleRefund(p)}
+                                className="mt-3 inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border border-amber-200 px-3 py-2 text-sm text-amber-700 transition hover:bg-amber-50"
+                              >
                                 <RotateCcw className="h-4 w-4" /> Refund
                               </button>
                             ) : null}
@@ -590,27 +720,43 @@ export default function AdminPage() {
               <div>
                 <h2 className="font-display text-lg font-semibold text-ink">Users</h2>
                 {users.length === 0 ? (
-                  <div className="mt-4 rounded-2xl border border-sand-line bg-white p-6 text-ink-soft">The users endpoint may require extra admin permissions. No users returned.</div>
+                  <div className="mt-4 rounded-2xl border border-sand-line bg-white p-6 text-ink-soft">
+                    The users endpoint may require extra admin permissions. No users returned.
+                  </div>
                 ) : (
                   <>
                     <div className="mt-4 hidden overflow-x-auto rounded-2xl border border-sand-line bg-white sm:block">
                       <table className="min-w-full divide-y divide-sand-line">
                         <thead className="bg-sand-deep">
                           <tr>
-                            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">ID</th>
-                            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">Email</th>
-                            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">Name</th>
-                            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">Role</th>
+                            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                              ID
+                            </th>
+                            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                              Email
+                            </th>
+                            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                              Name
+                            </th>
+                            <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                              Role
+                            </th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-sand-line">
                           {users.map((u) => (
                             <tr key={u.id || u._id}>
-                              <td className="whitespace-nowrap px-4 py-3 font-mono text-sm text-ink-soft">{u.id || u._id}</td>
+                              <td className="whitespace-nowrap px-4 py-3 font-mono text-sm text-ink-soft">
+                                {u.id || u._id}
+                              </td>
                               <td className="whitespace-nowrap px-4 py-3 text-sm text-ink-soft">{u.email}</td>
-                              <td className="whitespace-nowrap px-4 py-3 text-sm text-ink-soft">{`${u.first_name || u.firstName || ''} ${u.last_name || u.lastName || ''}`.trim()}</td>
+                              <td className="whitespace-nowrap px-4 py-3 text-sm text-ink-soft">
+                                {`${u.first_name || u.firstName || ''} ${u.last_name || u.lastName || ''}`.trim()}
+                              </td>
                               <td className="px-4 py-3 text-sm">
-                                <span className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-semibold ${u.role === 'ADMIN' ? 'bg-brand-50 text-brand-700' : 'bg-sand-deep text-ink-soft'}`}>
+                                <span
+                                  className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-semibold ${u.role === 'ADMIN' ? 'bg-brand-50 text-brand-700' : 'bg-sand-deep text-ink-soft'}`}
+                                >
                                   {u.role}
                                 </span>
                               </td>
@@ -622,10 +768,18 @@ export default function AdminPage() {
 
                     <div className="mt-4 grid gap-3 sm:hidden">
                       {users.map((u) => (
-                        <div key={u.id || u._id} className="rounded-2xl border border-sand-line bg-white p-4 shadow-card">
+                        <div
+                          key={u.id || u._id}
+                          className="rounded-2xl border border-sand-line bg-white p-4 shadow-card"
+                        >
                           <div className="flex items-center justify-between gap-3">
-                            <p className="font-display font-semibold text-ink">{`${u.first_name || u.firstName || ''} ${u.last_name || u.lastName || ''}`.trim() || u.email}</p>
-                            <span className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-semibold ${u.role === 'ADMIN' ? 'bg-brand-50 text-brand-700' : 'bg-sand-deep text-ink-soft'}`}>
+                            <p className="font-display font-semibold text-ink">
+                              {`${u.first_name || u.firstName || ''} ${u.last_name || u.lastName || ''}`.trim() ||
+                                u.email}
+                            </p>
+                            <span
+                              className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-semibold ${u.role === 'ADMIN' ? 'bg-brand-50 text-brand-700' : 'bg-sand-deep text-ink-soft'}`}
+                            >
                               {u.role}
                             </span>
                           </div>
@@ -643,18 +797,70 @@ export default function AdminPage() {
         {isModalOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 px-4">
             <div className="max-h-[90vh] w-full max-w-2xl overflow-auto rounded-3xl bg-white p-6 shadow-soft">
-              <h3 className="font-display text-lg font-semibold text-ink">{editingFlight ? 'Edit flight' : 'Create flight'}</h3>
+              <h3 className="font-display text-lg font-semibold text-ink">
+                {editingFlight ? 'Edit flight' : 'Create flight'}
+              </h3>
               <form onSubmit={handleSubmit} className="mt-4 grid gap-3">
                 {!editingFlight && (
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <input required placeholder="Flight number" value={form.flightNumber} onChange={(e) => setForm((f) => ({ ...f, flightNumber: e.target.value }))} className={modalInputClass} />
-                    <input required placeholder="Aircraft" value={form.aircraft} onChange={(e) => setForm((f) => ({ ...f, aircraft: e.target.value }))} className={modalInputClass} />
-                    <input required placeholder="Origin" value={form.origin} onChange={(e) => setForm((f) => ({ ...f, origin: e.target.value }))} className={modalInputClass} />
-                    <input required placeholder="Destination" value={form.destination} onChange={(e) => setForm((f) => ({ ...f, destination: e.target.value }))} className={modalInputClass} />
-                    <input required type="datetime-local" value={form.departureTime} onChange={(e) => setForm((f) => ({ ...f, departureTime: e.target.value }))} className={modalInputClass} />
-                    <input required type="datetime-local" value={form.arrivalTime} onChange={(e) => setForm((f) => ({ ...f, arrivalTime: e.target.value }))} className={modalInputClass} />
-                    <input required type="number" placeholder="Total seats" value={form.totalSeats} onChange={(e) => setForm((f) => ({ ...f, totalSeats: e.target.value }))} className={modalInputClass} />
-                    <input required type="number" placeholder="Price" value={form.price} onChange={(e) => setForm((f) => ({ ...f, price: e.target.value }))} className={modalInputClass} />
+                    <input
+                      required
+                      placeholder="Flight number"
+                      value={form.flightNumber}
+                      onChange={(e) => setForm((f) => ({ ...f, flightNumber: e.target.value }))}
+                      className={modalInputClass}
+                    />
+                    <input
+                      required
+                      placeholder="Aircraft"
+                      value={form.aircraft}
+                      onChange={(e) => setForm((f) => ({ ...f, aircraft: e.target.value }))}
+                      className={modalInputClass}
+                    />
+                    <input
+                      required
+                      placeholder="Origin"
+                      value={form.origin}
+                      onChange={(e) => setForm((f) => ({ ...f, origin: e.target.value }))}
+                      className={modalInputClass}
+                    />
+                    <input
+                      required
+                      placeholder="Destination"
+                      value={form.destination}
+                      onChange={(e) => setForm((f) => ({ ...f, destination: e.target.value }))}
+                      className={modalInputClass}
+                    />
+                    <input
+                      required
+                      type="datetime-local"
+                      value={form.departureTime}
+                      onChange={(e) => setForm((f) => ({ ...f, departureTime: e.target.value }))}
+                      className={modalInputClass}
+                    />
+                    <input
+                      required
+                      type="datetime-local"
+                      value={form.arrivalTime}
+                      onChange={(e) => setForm((f) => ({ ...f, arrivalTime: e.target.value }))}
+                      className={modalInputClass}
+                    />
+                    <input
+                      required
+                      type="number"
+                      placeholder="Total seats"
+                      value={form.totalSeats}
+                      onChange={(e) => setForm((f) => ({ ...f, totalSeats: e.target.value }))}
+                      className={modalInputClass}
+                    />
+                    <input
+                      required
+                      type="number"
+                      placeholder="Price"
+                      value={form.price}
+                      onChange={(e) => setForm((f) => ({ ...f, price: e.target.value }))}
+                      className={modalInputClass}
+                    />
                   </div>
                 )}
 
@@ -662,18 +868,56 @@ export default function AdminPage() {
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div className="sm:col-span-2">
                       <label className="text-sm text-ink-muted">Flight</label>
-                      <div className="mt-1 rounded-2xl border border-sand-line px-3 py-2 text-sm text-ink">{form.flightNumber}</div>
+                      <div className="mt-1 rounded-2xl border border-sand-line px-3 py-2 text-sm text-ink">
+                        {form.flightNumber}
+                      </div>
                     </div>
-                    <input required placeholder="Aircraft" value={form.aircraft} onChange={(e) => setForm((f) => ({ ...f, aircraft: e.target.value }))} className={modalInputClass} />
-                    <input required type="datetime-local" value={form.departureTime} onChange={(e) => setForm((f) => ({ ...f, departureTime: e.target.value }))} className={modalInputClass} />
-                    <input required type="datetime-local" value={form.arrivalTime} onChange={(e) => setForm((f) => ({ ...f, arrivalTime: e.target.value }))} className={modalInputClass} />
-                    <input required type="number" placeholder="Price" value={form.price} onChange={(e) => setForm((f) => ({ ...f, price: e.target.value }))} className={modalInputClass} />
+                    <input
+                      required
+                      placeholder="Aircraft"
+                      value={form.aircraft}
+                      onChange={(e) => setForm((f) => ({ ...f, aircraft: e.target.value }))}
+                      className={modalInputClass}
+                    />
+                    <input
+                      required
+                      type="datetime-local"
+                      value={form.departureTime}
+                      onChange={(e) => setForm((f) => ({ ...f, departureTime: e.target.value }))}
+                      className={modalInputClass}
+                    />
+                    <input
+                      required
+                      type="datetime-local"
+                      value={form.arrivalTime}
+                      onChange={(e) => setForm((f) => ({ ...f, arrivalTime: e.target.value }))}
+                      className={modalInputClass}
+                    />
+                    <input
+                      required
+                      type="number"
+                      placeholder="Price"
+                      value={form.price}
+                      onChange={(e) => setForm((f) => ({ ...f, price: e.target.value }))}
+                      className={modalInputClass}
+                    />
                   </div>
                 )}
 
                 <div className="mt-4 flex items-center justify-end gap-2">
-                  <button type="button" onClick={() => setIsModalOpen(false)} className="min-h-[44px] rounded-full border border-sand-line px-4 py-2 text-sm font-medium text-ink-soft transition hover:bg-sand-deep">Cancel</button>
-                  <button type="submit" className="min-h-[44px] rounded-full bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-glow transition hover:bg-brand-700">Save</button>
+                  <button
+                    type="button"
+                    onClick={() => setIsModalOpen(false)}
+                    className="min-h-[44px] rounded-full border border-sand-line px-4 py-2 text-sm font-medium text-ink-soft transition hover:bg-sand-deep"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="min-h-[44px] rounded-full bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-glow transition hover:bg-brand-700"
+                  >
+                    Save
+                  </button>
                 </div>
               </form>
             </div>
@@ -687,7 +931,8 @@ export default function AdminPage() {
                 <div>
                   <h3 className="font-display text-lg font-semibold text-ink">Baggage check-in</h3>
                   <p className="mt-1 text-sm text-ink-muted">
-                    {baggageBooking.id || baggageBooking._id} • {baggageBooking.passenger_name} • {baggageBooking.flight_number}
+                    {baggageBooking.id || baggageBooking._id} • {baggageBooking.passenger_name} •{' '}
+                    {baggageBooking.flight_number}
                   </p>
                 </div>
                 <button
@@ -702,32 +947,58 @@ export default function AdminPage() {
               <div className="mt-5">
                 <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Recorded baggage</p>
                 {baggageLoading ? (
-                  <div className="mt-3"><LoadingSpinner label="Loading baggage" /></div>
+                  <div className="mt-3">
+                    <LoadingSpinner label="Loading baggage" />
+                  </div>
                 ) : baggageList.length > 0 ? (
                   <div className="mt-3 space-y-2">
                     {baggageList.map((item) => {
-                      const draft = statusDraft[item.tag_id] || { status: item.status, currentLocation: item.current_location || '' };
+                      const draft = statusDraft[item.tag_id] || {
+                        status: item.status,
+                        currentLocation: item.current_location || '',
+                      };
                       return (
-                        <div key={item.id || item.tag_id} className="rounded-2xl bg-sand-deep p-3 text-sm text-ink-soft">
+                        <div
+                          key={item.id || item.tag_id}
+                          className="rounded-2xl bg-sand-deep p-3 text-sm text-ink-soft"
+                        >
                           <div className="flex items-center justify-between gap-3">
                             <p className="font-semibold text-ink">{item.tag_id}</p>
-                            <span className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-semibold ${statusBadgeClass(item.status)}`}>{item.status}</span>
+                            <span
+                              className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-semibold ${statusBadgeClass(item.status)}`}
+                            >
+                              {item.status}
+                            </span>
                           </div>
-                          <p className="mt-1">{item.baggage_type}{item.weight_kg ? ` • ${item.weight_kg} kg` : ''}</p>
+                          <p className="mt-1">
+                            {item.baggage_type}
+                            {item.weight_kg ? ` • ${item.weight_kg} kg` : ''}
+                          </p>
 
                           <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
                             <select
                               value={draft.status}
-                              onChange={(e) => setStatusDraft((d) => ({ ...d, [item.tag_id]: { ...draft, status: e.target.value } }))}
+                              onChange={(e) =>
+                                setStatusDraft((d) => ({ ...d, [item.tag_id]: { ...draft, status: e.target.value } }))
+                              }
                               className="min-h-[40px] rounded-xl border border-sand-line bg-white px-2 py-1.5 text-sm outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-100"
                             >
-                              {BAGGAGE_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
+                              {BAGGAGE_STATUSES.map((s) => (
+                                <option key={s} value={s}>
+                                  {s}
+                                </option>
+                              ))}
                             </select>
                             <input
                               type="text"
                               value={draft.currentLocation}
                               placeholder="Location"
-                              onChange={(e) => setStatusDraft((d) => ({ ...d, [item.tag_id]: { ...draft, currentLocation: e.target.value } }))}
+                              onChange={(e) =>
+                                setStatusDraft((d) => ({
+                                  ...d,
+                                  [item.tag_id]: { ...draft, currentLocation: e.target.value },
+                                }))
+                              }
                               className="min-h-[40px] rounded-xl border border-sand-line bg-white px-2 py-1.5 text-sm outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-100"
                             />
                             <button
@@ -747,7 +1018,10 @@ export default function AdminPage() {
                 )}
               </div>
 
-              <form onSubmit={handleBaggageSubmit} className="mt-5 grid gap-3 border-t border-sand-line pt-5 sm:grid-cols-2">
+              <form
+                onSubmit={handleBaggageSubmit}
+                className="mt-5 grid gap-3 border-t border-sand-line pt-5 sm:grid-cols-2"
+              >
                 <div>
                   <label className="mb-1.5 block text-sm font-semibold text-ink">Weight (kg)</label>
                   <input

@@ -4,7 +4,9 @@ import { formatCurrency, formatFlightTime } from '@/lib/utils';
 
 export default function FlightCard({ flight }) {
   const originLabel = flight.origin_city ? `${flight.origin_city} (${flight.origin})` : flight.origin;
-  const destinationLabel = flight.destination_city ? `${flight.destination_city} (${flight.destination})` : flight.destination;
+  const destinationLabel = flight.destination_city
+    ? `${flight.destination_city} (${flight.destination})`
+    : flight.destination;
   const seatsLeft = Number(flight.available_seats);
   const lowSeats = !Number.isNaN(seatsLeft) && seatsLeft <= 30;
 
@@ -25,19 +27,27 @@ export default function FlightCard({ flight }) {
 
       <div className="grid gap-3 text-sm text-ink-soft">
         <div className="flex items-center justify-between rounded-2xl bg-sand-deep px-4 py-3">
-          <span className="inline-flex items-center gap-2 font-medium text-ink"><PlaneTakeoff className="h-4 w-4 text-brand-600" /> Departure</span>
+          <span className="inline-flex items-center gap-2 font-medium text-ink">
+            <PlaneTakeoff className="h-4 w-4 text-brand-600" /> Departure
+          </span>
           <span>{formatFlightTime(flight.departure_time)}</span>
         </div>
         <div className="flex items-center justify-between rounded-2xl bg-sand-deep px-4 py-3">
-          <span className="inline-flex items-center gap-2 font-medium text-ink"><PlaneLanding className="h-4 w-4 text-brand-600" /> Arrival</span>
+          <span className="inline-flex items-center gap-2 font-medium text-ink">
+            <PlaneLanding className="h-4 w-4 text-brand-600" /> Arrival
+          </span>
           <span>{formatFlightTime(flight.arrival_time)}</span>
         </div>
         <div className="flex items-center justify-between rounded-2xl bg-sand-deep px-4 py-3">
-          <span className="inline-flex items-center gap-2 font-medium text-ink"><Clock3 className="h-4 w-4 text-brand-600" /> Duration</span>
+          <span className="inline-flex items-center gap-2 font-medium text-ink">
+            <Clock3 className="h-4 w-4 text-brand-600" /> Duration
+          </span>
           <span>{flight.duration_minutes} mins</span>
         </div>
         <div className="flex items-center justify-between rounded-2xl bg-sand-deep px-4 py-3">
-          <span className="inline-flex items-center gap-2 font-medium text-ink"><Ticket className="h-4 w-4 text-brand-600" /> Seats</span>
+          <span className="inline-flex items-center gap-2 font-medium text-ink">
+            <Ticket className="h-4 w-4 text-brand-600" /> Seats
+          </span>
           <span className={lowSeats ? 'font-semibold text-brand-700' : ''}>
             {flight.available_seats} / {flight.total_seats}
           </span>

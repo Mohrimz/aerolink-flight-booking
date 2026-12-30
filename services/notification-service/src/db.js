@@ -18,11 +18,12 @@ pool.on('error', (err) => {
   console.error('Database pool error:', err);
 });
 
-pool.query('SELECT NOW()')
-  .then(result => {
+pool
+  .query('SELECT NOW()')
+  .then((result) => {
     console.log('Connected to PostgreSQL at', result.rows[0].now);
   })
-  .catch(err => {
+  .catch((err) => {
     console.error('PostgreSQL connection failed:', err.message);
   });
 

@@ -20,9 +20,9 @@ const swaggerOptions = {
       title: 'AeroLink Payment Service API',
       version: '1.0.0',
       description: 'Payment processing with idempotency, refunds and PCI-DSS-style card data minimisation',
-    }
+    },
   },
-  apis: ['./src/routes/*.js']
+  apis: ['./src/routes/*.js'],
 };
 const swaggerDocs = swaggerJsdoc(swaggerOptions);
 
@@ -30,7 +30,7 @@ const swaggerDocs = swaggerJsdoc(swaggerOptions);
 app.use('/api-docs', swaggerUi.serve, (req, res, next) => {
   const dynamicSpec = {
     ...swaggerDocs,
-    servers: [{ url: `${req.protocol}://${req.get('host')}` }]
+    servers: [{ url: `${req.protocol}://${req.get('host')}` }],
   };
   swaggerUi.setup(dynamicSpec)(req, res, next);
 });
@@ -40,7 +40,7 @@ app.get('/health', (req, res) => {
     status: 'OK',
     service: 'payment-service',
     timestamp: new Date().toISOString(),
-    uptime: process.uptime()
+    uptime: process.uptime(),
   });
 });
 
@@ -51,8 +51,8 @@ app.get('/', (req, res) => {
     documentation: '/api-docs',
     testCards: {
       success: '4242 4242 4242 4242',
-      declined: '4000 0000 0000 0002'
-    }
+      declined: '4000 0000 0000 0002',
+    },
   });
 });
 

@@ -23,15 +23,15 @@ const BASE_URL = __ENV.BASE_URL || 'http://localhost:8080';
 // ---- Load profile: ramp up, hold, ramp down ----
 export const options = {
   stages: [
-    { duration: '30s', target: 20 },  // ramp up to 20 virtual users
-    { duration: '1m',  target: 50 },  // ramp up to 50 VUs
-    { duration: '2m',  target: 50 },  // hold at 50 VUs (sustained load)
-    { duration: '30s', target: 0 },   // ramp down
+    { duration: '30s', target: 20 }, // ramp up to 20 virtual users
+    { duration: '1m', target: 50 }, // ramp up to 50 VUs
+    { duration: '2m', target: 50 }, // hold at 50 VUs (sustained load)
+    { duration: '30s', target: 0 }, // ramp down
   ],
   thresholds: {
     http_req_duration: ['p(95)<2000'], // 95% of requests under 2s
-    errors: ['rate<0.05'],             // error rate under 5%
-    http_req_failed: ['rate<0.05'],    // HTTP failure rate under 5%
+    errors: ['rate<0.05'], // error rate under 5%
+    http_req_failed: ['rate<0.05'], // HTTP failure rate under 5%
   },
 };
 

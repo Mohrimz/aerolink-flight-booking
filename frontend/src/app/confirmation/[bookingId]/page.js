@@ -96,10 +96,16 @@ export default function ConfirmationBookingPage() {
           ) : null}
 
           <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-            <Link href="/my-bookings" className="rounded-2xl bg-brand-600 px-6 py-3 font-semibold text-white shadow-glow transition hover:bg-brand-700">
+            <Link
+              href="/my-bookings"
+              className="rounded-2xl bg-brand-600 px-6 py-3 font-semibold text-white shadow-glow transition hover:bg-brand-700"
+            >
               View bookings
             </Link>
-            <Link href="/flights" className="rounded-2xl border border-sand-line px-6 py-3 font-semibold text-ink-soft transition hover:border-brand-300 hover:text-brand-700">
+            <Link
+              href="/flights"
+              className="rounded-2xl border border-sand-line px-6 py-3 font-semibold text-ink-soft transition hover:border-brand-300 hover:text-brand-700"
+            >
               Browse more flights
             </Link>
           </div>

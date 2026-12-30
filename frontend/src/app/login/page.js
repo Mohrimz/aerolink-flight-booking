@@ -27,8 +27,8 @@ export default function LoginPage() {
         <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-sm">
           <h1 className="text-2xl font-semibold text-slate-950">Sign-in is not set up yet</h1>
           <p className="mt-2 text-sm text-slate-500">
-            Add your Amazon Cognito user pool and app client IDs to <code>.env</code> and rebuild the
-            frontend. The steps are in <code>frontend/README.md</code>.
+            Add your Amazon Cognito user pool and app client IDs to <code>.env</code> and rebuild the frontend. The
+            steps are in <code>frontend/README.md</code>.
           </p>
           <Link
             href="/flights"

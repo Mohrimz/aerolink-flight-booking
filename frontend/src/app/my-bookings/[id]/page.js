@@ -54,7 +54,14 @@ export default function BookingDetailsPage() {
 
         if (baggageRes.status === 'fulfilled') setBaggage(baggageRes.value || []);
         if (notificationRes.status === 'fulfilled') {
-          setNotifications((notificationRes.value || []).filter((item) => item.related_booking_id === bookingId || item.relatedBookingId === bookingId || item.booking_id === bookingId));
+          setNotifications(
+            (notificationRes.value || []).filter(
+              (item) =>
+                item.related_booking_id === bookingId ||
+                item.relatedBookingId === bookingId ||
+                item.booking_id === bookingId
+            )
+          );
         }
       } catch (fetchError) {
         const message = getApiErrorMessage(fetchError);
@@ -197,31 +204,52 @@ export default function BookingDetailsPage() {
                   Refresh
                 </button>
               </div>
-              <p className="mt-1 text-xs text-ink-muted">Bags are registered by our agents; the status updates as your bag moves through the airport.</p>
+              <p className="mt-1 text-xs text-ink-muted">
+                Bags are registered by our agents; the status updates as your bag moves through the airport.
+              </p>
               <div className="mt-4 space-y-3">
-                {baggage.length > 0 ? baggage.map((item) => (
-                  <div key={item.id || item.tag_id} className="rounded-2xl bg-sand-deep p-4 text-sm text-ink-soft">
-                    <div className="flex items-center justify-between gap-3">
-                      <p className="font-semibold text-ink">{item.tag_id}</p>
-                      <span className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-semibold ${baggageBadgeClass(item.status)}`}>{item.status}</span>
+                {baggage.length > 0 ? (
+                  baggage.map((item) => (
+                    <div key={item.id || item.tag_id} className="rounded-2xl bg-sand-deep p-4 text-sm text-ink-soft">
+                      <div className="flex items-center justify-between gap-3">
+                        <p className="font-semibold text-ink">{item.tag_id}</p>
+                        <span
+                          className={`inline-flex items-center rounded-full px-2 py-1 text-xs font-semibold ${baggageBadgeClass(item.status)}`}
+                        >
+                          {item.status}
+                        </span>
+                      </div>
+                      <p className="mt-1">
+                        Type: {item.baggage_type}
+                        {item.weight_kg ? ` • ${item.weight_kg} kg` : ''}
+                      </p>
+                      {item.current_location ? (
+                        <p className="mt-0.5 text-xs text-ink-muted">Location: {item.current_location}</p>
+                      ) : null}
+                      {item.last_scanned_at ? (
+                        <p className="text-xs text-ink-muted">Updated: {formatFlightTime(item.last_scanned_at)}</p>
+                      ) : null}
                     </div>
-                    <p className="mt-1">Type: {item.baggage_type}{item.weight_kg ? ` • ${item.weight_kg} kg` : ''}</p>
-                    {item.current_location ? <p className="mt-0.5 text-xs text-ink-muted">Location: {item.current_location}</p> : null}
-                    {item.last_scanned_at ? <p className="text-xs text-ink-muted">Updated: {formatFlightTime(item.last_scanned_at)}</p> : null}
-                  </div>
-                )) : <p className="text-sm text-ink-muted">No baggage recorded yet.</p>}
+                  ))
+                ) : (
+                  <p className="text-sm text-ink-muted">No baggage recorded yet.</p>
+                )}
               </div>
             </div>
 
             <div className="rounded-3xl border border-sand-line bg-white p-6 shadow-card">
               <h2 className="font-display text-xl font-semibold text-ink">Notifications</h2>
               <div className="mt-4 space-y-3">
-                {notifications.length > 0 ? notifications.map((item) => (
-                  <div key={item.id} className="rounded-2xl bg-sand-deep p-4 text-sm text-ink-soft">
-                    <p className="font-semibold text-ink">{item.event_type || item.eventType}</p>
-                    <p>{item.body || item.message}</p>
-                  </div>
-                )) : <p className="text-sm text-ink-muted">No notifications found for this booking.</p>}
+                {notifications.length > 0 ? (
+                  notifications.map((item) => (
+                    <div key={item.id} className="rounded-2xl bg-sand-deep p-4 text-sm text-ink-soft">
+                      <p className="font-semibold text-ink">{item.event_type || item.eventType}</p>
+                      <p>{item.body || item.message}</p>
+                    </div>
+                  ))
+                ) : (
+                  <p className="text-sm text-ink-muted">No notifications found for this booking.</p>
+                )}
               </div>
             </div>
           </aside>

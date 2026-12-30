@@ -37,8 +37,8 @@ export default function Footer() {
               <span className="font-display text-xl font-semibold tracking-tight">AeroLink</span>
             </div>
             <p className="mt-4 text-sm leading-6 text-white/70">
-              Effortless journeys, thoughtfully designed. We bring fares, seats, and travel details
-              together so you can book with confidence and fly with ease.
+              Effortless journeys, thoughtfully designed. We bring fares, seats, and travel details together so you can
+              book with confidence and fly with ease.
             </p>
             <div className="mt-5 flex items-center gap-3">
               {socials.map((social) => (
@@ -84,11 +84,15 @@ export default function Footer() {
 
           {/* Contact */}
           <div>
-            <h3 className="font-display text-sm font-semibold uppercase tracking-[0.18em] text-white/60">Get in touch</h3>
+            <h3 className="font-display text-sm font-semibold uppercase tracking-[0.18em] text-white/60">
+              Get in touch
+            </h3>
             <ul className="mt-4 space-y-3 text-sm text-white/75">
               <li className="flex items-start gap-3">
                 <Mail className="mt-0.5 h-4 w-4 shrink-0 text-brand-400" />
-                <a href="mailto:hello@aerolink.travel" className="transition hover:text-brand-300">hello@aerolink.travel</a>
+                <a href="mailto:hello@aerolink.travel" className="transition hover:text-brand-300">
+                  hello@aerolink.travel
+                </a>
               </li>
               <li className="flex items-start gap-3">
                 <PhoneCall className="mt-0.5 h-4 w-4 shrink-0 text-brand-400" />
@@ -103,13 +107,17 @@ export default function Footer() {
         </div>
 
         <div className="mt-12 flex flex-col gap-4 border-t border-white/10 pt-6 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm text-white/50">
-            &copy; {new Date().getFullYear()} AeroLink. All rights reserved.
-          </p>
+          <p className="text-sm text-white/50">&copy; {new Date().getFullYear()} AeroLink. All rights reserved.</p>
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-white/50">
-            <Link href="#" className="transition hover:text-brand-300">Privacy</Link>
-            <Link href="#" className="transition hover:text-brand-300">Terms</Link>
-            <Link href="#" className="transition hover:text-brand-300">Cookies</Link>
+            <Link href="#" className="transition hover:text-brand-300">
+              Privacy
+            </Link>
+            <Link href="#" className="transition hover:text-brand-300">
+              Terms
+            </Link>
+            <Link href="#" className="transition hover:text-brand-300">
+              Cookies
+            </Link>
             <span className="flex items-center gap-1.5">
               <Globe className="h-4 w-4" />
               English (UK)

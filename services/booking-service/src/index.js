@@ -27,9 +27,9 @@ const swaggerOptions = {
       title: 'AeroLink Booking Service API',
       version: '1.0.0',
       description: 'Microservice for managing flight bookings with Saga pattern orchestration',
-    }
+    },
   },
-  apis: ['./src/routes/*.js']
+  apis: ['./src/routes/*.js'],
 };
 const swaggerDocs = swaggerJsdoc(swaggerOptions);
 
@@ -37,7 +37,7 @@ const swaggerDocs = swaggerJsdoc(swaggerOptions);
 app.use('/api-docs', swaggerUi.serve, (req, res, next) => {
   const dynamicSpec = {
     ...swaggerDocs,
-    servers: [{ url: `${req.protocol}://${req.get('host')}` }]
+    servers: [{ url: `${req.protocol}://${req.get('host')}` }],
   };
   swaggerUi.setup(dynamicSpec)(req, res, next);
 });
@@ -52,8 +52,8 @@ app.get('/health', (req, res) => {
     dependencies: {
       database: 'PostgreSQL',
       flightService: process.env.FLIGHT_SERVICE_URL,
-      paymentService: process.env.PAYMENT_SERVICE_URL
-    }
+      paymentService: process.env.PAYMENT_SERVICE_URL,
+    },
   });
 });
 
@@ -63,7 +63,7 @@ app.get('/', (req, res) => {
     service: 'AeroLink Booking Service',
     version: '1.0.0',
     documentation: '/api-docs',
-    health: '/health'
+    health: '/health',
   });
 });
 
@@ -73,13 +73,13 @@ app.get('/circuit-stats', (req, res) => {
   res.json({
     service: 'booking-service',
     timestamp: new Date().toISOString(),
-    circuitBreakers: flightClient.getStats()
+    circuitBreakers: flightClient.getStats(),
   });
 });
 
 // Routes
 app.use('/bookings', bookingRoutes);
-app.use('/', baggageRoutes);  // Mounts /bookings/:id/baggage and /baggage/:tagId
+app.use('/', baggageRoutes); // Mounts /bookings/:id/baggage and /baggage/:tagId
 
 // Error handler
 app.use((err, req, res, next) => {

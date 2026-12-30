@@ -64,13 +64,23 @@ async function main() {
   await pay(dubai);
   await api(`/bookings/${dubai.id}/check-in`, 'PUT');
   const bag = await api(`/bookings/${dubai.id}/baggage`, 'POST', {
-    weightKg: 23.5, baggageType: 'CHECKED', currentLocation: 'CMB Check-in Counter 4',
+    weightKg: 23.5,
+    baggageType: 'CHECKED',
+    currentLocation: 'CMB Check-in Counter 4',
   });
   await api(`/bookings/${dubai.id}/baggage`, 'POST', {
-    weightKg: 7, baggageType: 'CARRY_ON', currentLocation: 'CMB Check-in Counter 4',
+    weightKg: 7,
+    baggageType: 'CARRY_ON',
+    currentLocation: 'CMB Check-in Counter 4',
   });
-  await api(`/baggage/${bag.data.baggage.tag_id}/status`, 'PUT', { status: 'SECURITY_SCAN', currentLocation: 'CMB Baggage Screening' });
-  await api(`/baggage/${bag.data.baggage.tag_id}/status`, 'PUT', { status: 'LOADED', currentLocation: 'Aircraft Hold - AL202' });
+  await api(`/baggage/${bag.data.baggage.tag_id}/status`, 'PUT', {
+    status: 'SECURITY_SCAN',
+    currentLocation: 'CMB Baggage Screening',
+  });
+  await api(`/baggage/${bag.data.baggage.tag_id}/status`, 'PUT', {
+    status: 'LOADED',
+    currentLocation: 'Aircraft Hold - AL202',
+  });
 
   // Amara: upcoming paid trips, one cancellation
   await pay(await book({ flightId: 'FL006', ...amara, seat: '4A' }));
@@ -104,7 +114,9 @@ async function main() {
   await api(`/bookings/${created['Tom Becker'].id}/check-in`, 'PUT');
   await api(`/bookings/${created['Sofia Rossi'].id}/check-in`, 'PUT');
   await api(`/bookings/${created['Sofia Rossi'].id}/baggage`, 'POST', {
-    weightKg: 31, baggageType: 'OVERSIZED', currentLocation: 'CMB Oversize Desk',
+    weightKg: 31,
+    baggageType: 'OVERSIZED',
+    currentLocation: 'CMB Oversize Desk',
   });
 
   const nadiaPayments = await api(`/payments?bookingId=${created['Nadia Rahman'].id}`);

@@ -90,9 +90,7 @@ describe('Notification Service - GET /notifications/:id', () => {
 describe('Notification Service - sendEmail (event handler logic)', () => {
   test('stores a notification record in the database', async () => {
     // First call: COUNT for ID; second call: INSERT
-    pool.query
-      .mockResolvedValueOnce({ rows: [{ count: '4' }] })
-      .mockResolvedValueOnce({});
+    pool.query.mockResolvedValueOnce({ rows: [{ count: '4' }] }).mockResolvedValueOnce({});
 
     const { sendEmail } = require('../src/services/notificationService');
     const result = await sendEmail({

@@ -60,7 +60,11 @@ async function api(path, { method = 'GET', token, body } = {}) {
     await new Promise((resolve) => setTimeout(resolve, 2000));
   }
   let json = null;
-  try { json = await res.json(); } catch { /* no body */ }
+  try {
+    json = await res.json();
+  } catch {
+    /* no body */
+  }
   return { status: res.status, json };
 }
 
@@ -81,7 +85,9 @@ async function ensureCustomer() {
   const payload = { firstName: 'Rbac', lastName: 'Tester', email, password: CUSTOMER.password };
   const reg = await api('/api/auth/register', { method: 'POST', body: payload });
   if (reg.status !== 201 && reg.status !== 409) {
-    throw new Error(`Customer auto-register failed (HTTP ${reg.status}): ${reg.json?.error || JSON.stringify(reg.json)}`);
+    throw new Error(
+      `Customer auto-register failed (HTTP ${reg.status}): ${reg.json?.error || JSON.stringify(reg.json)}`
+    );
   }
   console.log(`${DIM}  (auto-registered customer ${email})${RESET}`);
   return login({ email, password: CUSTOMER.password }, 'Customer');
@@ -97,7 +103,9 @@ async function main() {
   console.log(`${DIM}Admin endpoint under test: ${ADMIN_ENDPOINT.method} ${ADMIN_ENDPOINT.path}${RESET}\n`);
 
   if (!ADMIN.password) {
-    console.error(`${RED}Missing admin password.${RESET} Run:  ${BOLD}AEROLINK_ADMIN_PASSWORD=<password> node tests/e2e/rbac-check.js${RESET}`);
+    console.error(
+      `${RED}Missing admin password.${RESET} Run:  ${BOLD}AEROLINK_ADMIN_PASSWORD=<password> node tests/e2e/rbac-check.js${RESET}`
+    );
     process.exit(2);
   }
 
@@ -120,7 +128,9 @@ async function main() {
   const deniedOk = denied.status === 403;
   results.push(deniedOk);
   console.log(`${BOLD}1) CUSTOMER token -> ${ADMIN_ENDPOINT.method} ${ADMIN_ENDPOINT.path}${RESET}`);
-  console.log(`     expected 403 Forbidden, got ${denied.status} ${denied.json?.error ? `(${denied.json.error})` : ''}`);
+  console.log(
+    `     expected 403 Forbidden, got ${denied.status} ${denied.json?.error ? `(${denied.json.error})` : ''}`
+  );
   console.log(line(deniedOk, deniedOk ? 'access correctly DENIED for CUSTOMER' : 'customer was NOT blocked'));
 
   // ---- TEST 2: ADMIN is ALLOWED (expect 200) ----
@@ -154,9 +164,15 @@ async function main() {
   // ---- VERDICT ----
   const pass = results.every(Boolean);
   console.log(`\n${BOLD}=================== RBAC VERDICT ===================${RESET}`);
-  console.log(`  CUSTOMER -> admin endpoint : ${deniedOk ? GREEN + '403 DENIED ✓' : RED + `${denied.status} NOT DENIED ✗`}${RESET}`);
-  console.log(`  ADMIN    -> admin endpoint : ${allowedOk ? GREEN + '200 ALLOWED ✓' : RED + `${allowed.status} BLOCKED ✗`}${RESET}`);
-  console.log(`  ${pass ? GREEN + BOLD + 'RESULT: PASS — RBAC is enforced.' : RED + BOLD + 'RESULT: FAIL — RBAC not enforced as expected.'}${RESET}`);
+  console.log(
+    `  CUSTOMER -> admin endpoint : ${deniedOk ? GREEN + '403 DENIED ✓' : RED + `${denied.status} NOT DENIED ✗`}${RESET}`
+  );
+  console.log(
+    `  ADMIN    -> admin endpoint : ${allowedOk ? GREEN + '200 ALLOWED ✓' : RED + `${allowed.status} BLOCKED ✗`}${RESET}`
+  );
+  console.log(
+    `  ${pass ? GREEN + BOLD + 'RESULT: PASS — RBAC is enforced.' : RED + BOLD + 'RESULT: FAIL — RBAC not enforced as expected.'}${RESET}`
+  );
   console.log(`${BOLD}====================================================${RESET}\n`);
 
   process.exit(pass ? 0 : 1);

@@ -110,11 +110,12 @@ describe('Flight Service - POST /flights/:id/book-seat (Saga step)', () => {
   test('reserves a seat and returns remaining count', async () => {
     // Mock the transactional client returned by pool.connect()
     const mockClient = {
-      query: jest.fn()
-        .mockResolvedValueOnce({})                                            // BEGIN
+      query: jest
+        .fn()
+        .mockResolvedValueOnce({}) // BEGIN
         .mockResolvedValueOnce({ rows: [{ available_seats: 10, flight_number: 'AL101' }] }) // SELECT FOR UPDATE
-        .mockResolvedValueOnce({ rows: [{ available_seats: 9, flight_number: 'AL101' }] })  // UPDATE
-        .mockResolvedValueOnce({}),                                           // COMMIT
+        .mockResolvedValueOnce({ rows: [{ available_seats: 9, flight_number: 'AL101' }] }) // UPDATE
+        .mockResolvedValueOnce({}), // COMMIT
       release: jest.fn(),
     };
     pool.connect.mockResolvedValueOnce(mockClient);
@@ -128,10 +129,11 @@ describe('Flight Service - POST /flights/:id/book-seat (Saga step)', () => {
 
   test('returns 400 when no seats available', async () => {
     const mockClient = {
-      query: jest.fn()
-        .mockResolvedValueOnce({})                                            // BEGIN
+      query: jest
+        .fn()
+        .mockResolvedValueOnce({}) // BEGIN
         .mockResolvedValueOnce({ rows: [{ available_seats: 0, flight_number: 'AL101' }] }) // SELECT (full)
-        .mockResolvedValueOnce({}),                                           // ROLLBACK
+        .mockResolvedValueOnce({}), // ROLLBACK
       release: jest.fn(),
     };
     pool.connect.mockResolvedValueOnce(mockClient);
@@ -143,10 +145,11 @@ describe('Flight Service - POST /flights/:id/book-seat (Saga step)', () => {
 
   test('returns 404 when flight not found', async () => {
     const mockClient = {
-      query: jest.fn()
-        .mockResolvedValueOnce({})                  // BEGIN
-        .mockResolvedValueOnce({ rows: [] })        // SELECT (none)
-        .mockResolvedValueOnce({}),                 // ROLLBACK
+      query: jest
+        .fn()
+        .mockResolvedValueOnce({}) // BEGIN
+        .mockResolvedValueOnce({ rows: [] }) // SELECT (none)
+        .mockResolvedValueOnce({}), // ROLLBACK
       release: jest.fn(),
     };
     pool.connect.mockResolvedValueOnce(mockClient);
@@ -167,9 +170,13 @@ describe('Flight Service - POST /flights (Admin) validation', () => {
     pool.query.mockResolvedValueOnce({ rows: [{ id: 'FL001' }] }); // duplicate check finds one
 
     const res = await request(app).post('/flights').send({
-      flightNumber: 'AL101', origin: 'CMB', destination: 'DXB',
-      departureTime: '2026-09-01T10:00:00Z', arrivalTime: '2026-09-01T14:00:00Z',
-      totalSeats: 180, price: 450,
+      flightNumber: 'AL101',
+      origin: 'CMB',
+      destination: 'DXB',
+      departureTime: '2026-09-01T10:00:00Z',
+      arrivalTime: '2026-09-01T14:00:00Z',
+      totalSeats: 180,
+      price: 450,
     });
     expect(res.statusCode).toBe(409);
   });

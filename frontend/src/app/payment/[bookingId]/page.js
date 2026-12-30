@@ -137,7 +137,9 @@ export default function PaymentBookingPage() {
       <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
         <div className="mb-8 rounded-3xl border border-sand-line bg-white p-6 shadow-card">
           <p className="text-xs font-semibold uppercase tracking-[0.24em] text-brand-600">Payment</p>
-          <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight text-ink">Pay for booking {booking?.id}</h1>
+          <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight text-ink">
+            Pay for booking {booking?.id}
+          </h1>
           <p className="mt-2 text-ink-soft">
             {booking?.flight_number} • {formatCurrency(booking?.total_amount, booking?.currency)}
           </p>
@@ -168,7 +170,9 @@ export default function PaymentBookingPage() {
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-center gap-3">
-                        <span className={`flex h-11 w-11 items-center justify-center rounded-2xl ${success ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>
+                        <span
+                          className={`flex h-11 w-11 items-center justify-center rounded-2xl ${success ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}
+                        >
                           {success ? <CheckCircle2 className="h-5 w-5" /> : <XCircle className="h-5 w-5" />}
                         </span>
                         <div>
@@ -181,7 +185,9 @@ export default function PaymentBookingPage() {
                           active ? (success ? 'border-emerald-500' : 'border-red-400') : 'border-sand-line'
                         }`}
                       >
-                        {active ? <span className={`h-2.5 w-2.5 rounded-full ${success ? 'bg-emerald-500' : 'bg-red-400'}`} /> : null}
+                        {active ? (
+                          <span className={`h-2.5 w-2.5 rounded-full ${success ? 'bg-emerald-500' : 'bg-red-400'}`} />
+                        ) : null}
                       </span>
                     </div>
 
@@ -190,7 +196,9 @@ export default function PaymentBookingPage() {
                         <CreditCard className="h-4 w-4 text-brand-300" />
                         {card.number}
                       </span>
-                      <span className="text-xs uppercase tracking-[0.18em] text-white/70">{card.brand} • {card.expiry}</span>
+                      <span className="text-xs uppercase tracking-[0.18em] text-white/70">
+                        {card.brand} • {card.expiry}
+                      </span>
                     </div>
                   </button>
                 );
@@ -239,8 +247,8 @@ export default function PaymentBookingPage() {
               </div>
             </dl>
             <div className="mt-6 rounded-2xl bg-sand-deep p-4 text-sm text-ink-muted">
-              Pick the <span className="font-semibold text-emerald-700">Successful payment</span> card to confirm, or the{' '}
-              <span className="font-semibold text-red-700">Declined payment</span> card to see a failed transaction.
+              Pick the <span className="font-semibold text-emerald-700">Successful payment</span> card to confirm, or
+              the <span className="font-semibold text-red-700">Declined payment</span> card to see a failed transaction.
             </div>
           </aside>
         </form>
@@ -262,11 +270,15 @@ export default function PaymentBookingPage() {
                 </div>
                 <div className="flex items-center justify-between gap-4">
                   <dt className="text-ink-muted">Card</dt>
-                  <dd className="font-medium text-ink">{selectedCard ? `${selectedCard.brand} •••• ${lastFour}` : '—'}</dd>
+                  <dd className="font-medium text-ink">
+                    {selectedCard ? `${selectedCard.brand} •••• ${lastFour}` : '—'}
+                  </dd>
                 </div>
                 <div className="flex items-center justify-between gap-4 border-t border-sand-line pt-3">
                   <dt className="text-ink-muted">Amount</dt>
-                  <dd className="font-display text-lg font-semibold text-ink">{formatCurrency(booking?.total_amount, booking?.currency)}</dd>
+                  <dd className="font-display text-lg font-semibold text-ink">
+                    {formatCurrency(booking?.total_amount, booking?.currency)}
+                  </dd>
                 </div>
               </dl>
 

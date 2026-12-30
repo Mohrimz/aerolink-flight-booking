@@ -12,8 +12,8 @@ const pool = new Pool({
   database: process.env.DB_NAME || 'aerolink_db',
   user: process.env.DB_USER || 'aerolink',
   password: process.env.DB_PASSWORD || 'aerolink_dev_password',
-  max: 20,                    // Max number of connections
-  idleTimeoutMillis: 30000,   // Close idle connections after 30s
+  max: 20, // Max number of connections
+  idleTimeoutMillis: 30000, // Close idle connections after 30s
   connectionTimeoutMillis: 5000, // Fail fast if can't connect
   ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : false,
 });
@@ -24,11 +24,12 @@ pool.on('error', (err) => {
 });
 
 // Test the connection on startup
-pool.query('SELECT NOW()')
-  .then(result => {
+pool
+  .query('SELECT NOW()')
+  .then((result) => {
     console.log('Connected to PostgreSQL at', result.rows[0].now);
   })
-  .catch(err => {
+  .catch((err) => {
     console.error('Failed to connect to PostgreSQL:', err.message);
   });
 

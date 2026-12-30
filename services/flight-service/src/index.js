@@ -25,11 +25,11 @@ const swaggerOptions = {
       version: '1.0.0',
       description: 'Microservice for managing flights, schedules, and seat availability',
       contact: {
-        name: 'AeroLink Team'
-      }
-    }
+        name: 'AeroLink Team',
+      },
+    },
   },
-  apis: ['./src/routes/*.js']
+  apis: ['./src/routes/*.js'],
 };
 const swaggerDocs = swaggerJsdoc(swaggerOptions);
 
@@ -37,7 +37,7 @@ const swaggerDocs = swaggerJsdoc(swaggerOptions);
 app.use('/api-docs', swaggerUi.serve, (req, res, next) => {
   const dynamicSpec = {
     ...swaggerDocs,
-    servers: [{ url: `${req.protocol}://${req.get('host')}` }]
+    servers: [{ url: `${req.protocol}://${req.get('host')}` }],
   };
   swaggerUi.setup(dynamicSpec)(req, res, next);
 });
@@ -48,7 +48,7 @@ app.get('/health', (req, res) => {
     status: 'OK',
     service: 'flight-service',
     timestamp: new Date().toISOString(),
-    uptime: process.uptime()
+    uptime: process.uptime(),
   });
 });
 
@@ -64,8 +64,8 @@ app.get('/', (req, res) => {
       flightById: '/flights/:id',
       flightSeats: '/flights/:id/seats',
       bookSeat: '/flights/:id/book-seat',
-      releaseSeat: '/flights/:id/release-seat'
-    }
+      releaseSeat: '/flights/:id/release-seat',
+    },
   });
 });
 
